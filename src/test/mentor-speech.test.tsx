@@ -6,6 +6,7 @@ import { DEFAULT, update } from "@/lib/progress";
 import { bookWords, mentorLine } from "@/lib/mentor";
 import * as speech from "@/lib/speech";
 import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 vi.mock("@tanstack/react-router", () => ({ Link: ({ children }: { children: ReactNode }) => <a>{children}</a> }));
 vi.mock("@/lib/speech", async (original) => ({
@@ -32,7 +33,7 @@ describe("Portuguese mascot speech", () => {
     expect(speech.speak).toHaveBeenCalledWith(expect.any(String), { lang });
   });
   it("uses Portuguese on victory instead of the English congratulation", () => {
-    render(<Celebrate title="Vitória" stats={[]} seed={2} />);
+    render(<QueryClientProvider client={new QueryClient()}><Celebrate title="Vitória" stats={[]} seed={2} /></QueryClientProvider>);
     act(() => vi.advanceTimersByTime(400));
     expect(speech.speakSequence).toHaveBeenCalledWith([{ text: mentorLine("win", 2).pt, lang: "pt-PT" }]);
   });
