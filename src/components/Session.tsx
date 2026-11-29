@@ -19,7 +19,7 @@ import { Mentor } from "@/components/Mentor";
 import { Button } from "@/components/ui/button";
 import { AudioInstruction } from "@/components/AudioInstruction";
 import { lessonInstruction, guidanceVoiceOn } from "@/lib/guidance";
-import { AUTO_MIC_DELAY, SILENCE_PAUSE, praiseLine, isHandsFreeUnlocked, subscribeUnlock, unlockHandsFree, silenceAction, shouldRevealAfterMiss } from "@/lib/handsfree";
+import { AUTO_MIC_DELAY, SILENCE_PAUSE, praiseLine, unlockIfActivated, subscribeUnlock, unlockHandsFree, silenceAction, shouldRevealAfterMiss } from "@/lib/handsfree";
 
 export type StepType = "sayEn" | "sayPt" | "listen" | "inverted";
 export type Step = { type: StepType; word: Word; key: number };
@@ -172,10 +172,7 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
   const silences = useRef(0);
   const autoMisses = useRef(0);
   useEffect(() => {
-    // Opening the lesson with a tap already counts as the browser's audio permission: start talking at once.
-    const activated = typeof navigator !== "undefined" && !!(navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive;
-    if (activated && !isHandsFreeUnlocked()) unlockHandsFree();
-    setStarted(isHandsFreeUnlocked());
+    setStarted(unlockIfActivated());
     return subscribeUnlock(() => setStarted(true));
   }, []);
   const gated = handsFree && automatic && !started;

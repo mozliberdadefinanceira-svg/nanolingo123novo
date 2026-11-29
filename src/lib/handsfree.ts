@@ -48,3 +48,10 @@ export function silenceAction(silences: number, teaching: boolean, error?: strin
 
 /** Whether a wrong automatic try should reveal the answer and move on. */
 export const shouldRevealAfterMiss = (misses: number, teaching: boolean) => !teaching && misses >= MAX_AUTO_MISSES;
+
+/** Opening a practice screen with a tap already gives the browser's audio permission: unlock without a second tap. */
+export function unlockIfActivated() {
+  const activation = typeof navigator !== "undefined" ? (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation : undefined;
+  if (activation?.hasBeenActive && !unlocked) unlockHandsFree();
+  return unlocked;
+}

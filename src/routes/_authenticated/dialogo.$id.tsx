@@ -18,7 +18,7 @@ import { Mentor } from "@/components/Mentor";
 import { VoiceCapsule } from "@/components/VoiceCapsule";
 import { AudioInstruction } from "@/components/AudioInstruction";
 import { guidanceVoiceOn } from "@/lib/guidance";
-import { AUTO_MIC_DELAY, MAX_AUTO_MISSES, isHandsFreeUnlocked, subscribeUnlock, unlockHandsFree, silenceAction } from "@/lib/handsfree";
+import { AUTO_MIC_DELAY, MAX_AUTO_MISSES, unlockIfActivated, subscribeUnlock, unlockHandsFree, silenceAction } from "@/lib/handsfree";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/dialogo/$id")({
@@ -63,7 +63,7 @@ function Dialog() {
   const handsFree = auto && mic && !typing;
   const relisten = () => setRound((r) => r + 1);
 
-  useEffect(() => { setMic(recognitionSupported()); setStarted(isHandsFreeUnlocked()); return subscribeUnlock(() => setStarted(true)); }, []);
+  useEffect(() => { setMic(recognitionSupported()); setStarted(unlockIfActivated()); return subscribeUnlock(() => setStarted(true)); }, []);
   useEffect(() => {
     if (!turn || (handsFree && !started)) return undefined;
     silences.current = 0; misses.current = 0;
