@@ -3,7 +3,7 @@ import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@ta
 import { useState } from "react";
 import { z } from "zod";
 import { zodValidator } from "@tanstack/zod-adapter";
-import { ArrowLeft, CircleCheck, Globe2, LockKeyhole, RefreshCw, Search, ShieldCheck, UnlockKeyhole, Users } from "lucide-react";
+import { ArrowLeft, CircleCheck, CreditCard, Globe2, LockKeyhole, RefreshCw, Search, ShieldCheck, UnlockKeyhole, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { COUNTRIES } from "@/lib/account";
@@ -47,7 +47,7 @@ function AdminPanel() {
   const date = (v: string | null) => v ? new Intl.DateTimeFormat("pt-PT", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(v)) : "Sem acesso registado";
   const selectClass = "h-10 min-w-0 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring";
   return <div className="min-h-screen bg-background">
-    <header className="border-b border-border bg-card"><div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8"><div className="flex items-center gap-3"><span className="flex size-11 items-center justify-center rounded-md bg-secondary text-primary"><ShieldCheck className="size-6" /></span><div><p className="text-sm font-bold text-primary">NanoLingo</p><h1 className="font-display text-2xl font-bold">Administração</h1></div></div><div className="flex gap-2"><Button variant="outline" asChild><Link to="/definicoes"><ArrowLeft />Aplicativo</Link></Button><Button variant="outline" size="icon" aria-label="Atualizar alunos" title="Atualizar alunos" disabled={isFetching} onClick={() => void client.invalidateQueries({ queryKey: ["admin-students"] })}><RefreshCw className={isFetching ? "animate-spin" : ""} /></Button></div></div></header>
+    <header className="border-b border-border bg-card"><div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8"><div className="flex items-center gap-3"><span className="flex size-11 items-center justify-center rounded-md bg-secondary text-primary"><ShieldCheck className="size-6" /></span><div><p className="text-sm font-bold text-primary">NanoLingo</p><h1 className="font-display text-2xl font-bold">Administração</h1></div></div><div className="flex gap-2"><Button variant="outline" asChild><Link to="/administracao/pagamentos"><CreditCard />Pagamentos</Link></Button><Button variant="outline" asChild><Link to="/definicoes"><ArrowLeft />Aplicativo</Link></Button><Button variant="outline" size="icon" aria-label="Atualizar alunos" title="Atualizar alunos" disabled={isFetching} onClick={() => void client.invalidateQueries({ queryKey: ["admin-students"] })}><RefreshCw className={isFetching ? "animate-spin" : ""} /></Button></div></div></header>
     <main className="mx-auto max-w-7xl px-5 py-7 sm:px-8">
       <div className="mb-5"><h2 className="font-display text-2xl font-bold">Os teus alunos</h2><p className="text-sm text-muted-foreground">{new Intl.DateTimeFormat("pt-PT", { dateStyle: "long" }).format(now)} · {zone}</p></div>
       <section aria-label="Resumo dos alunos" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

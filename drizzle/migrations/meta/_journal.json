@@ -29,6 +29,13 @@
       "when": 1795957646695,
       "tag": "0003_referrals_list_no_points",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795962799990,
+      "tag": "0004_payment_settings",
+      "breakpoints": true
     }
   ]
 }

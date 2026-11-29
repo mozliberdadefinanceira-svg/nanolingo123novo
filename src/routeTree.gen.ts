@@ -23,6 +23,7 @@ import { Route as AuthenticatedJogosRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedMissaoRouteImport } from './routes/_authenticated/missao'
 import { Route as AuthenticatedRevisaoRouteImport } from './routes/_authenticated/revisao'
 import { Route as AuthenticatedVozRouteImport } from './routes/_authenticated/voz'
+import { Route as AuthenticatedAdministracaoPagamentosRouteImport } from './routes/_authenticated/administracao_.pagamentos'
 import { Route as AuthenticatedDialogoIdRouteImport } from './routes/_authenticated/dialogo.$id'
 import { Route as AuthenticatedExameLevelRouteImport } from './routes/_authenticated/exame.$level'
 import { Route as AuthenticatedLicaoIdRouteImport } from './routes/_authenticated/licao.$id'
@@ -100,6 +101,12 @@ const AuthenticatedVozRoute = AuthenticatedVozRouteImport.update({
   path: '/voz',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAdministracaoPagamentosRoute =
+  AuthenticatedAdministracaoPagamentosRouteImport.update({
+    id: '/administracao_/pagamentos',
+    path: '/administracao/pagamentos',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedDialogoIdRoute = AuthenticatedDialogoIdRouteImport.update({
   id: '/dialogo/$id',
   path: '/dialogo/$id',
@@ -142,6 +149,7 @@ export interface FileRoutesByFullPath {
   '/missao': typeof AuthenticatedMissaoRoute
   '/revisao': typeof AuthenticatedRevisaoRoute
   '/voz': typeof AuthenticatedVozRoute
+  '/administracao/pagamentos': typeof AuthenticatedAdministracaoPagamentosRoute
   '/dialogo/$id': typeof AuthenticatedDialogoIdRoute
   '/exame/$level': typeof AuthenticatedExameLevelRoute
   '/licao/$id': typeof AuthenticatedLicaoIdRoute
@@ -162,6 +170,7 @@ export interface FileRoutesByTo {
   '/missao': typeof AuthenticatedMissaoRoute
   '/revisao': typeof AuthenticatedRevisaoRoute
   '/voz': typeof AuthenticatedVozRoute
+  '/administracao/pagamentos': typeof AuthenticatedAdministracaoPagamentosRoute
   '/dialogo/$id': typeof AuthenticatedDialogoIdRoute
   '/exame/$level': typeof AuthenticatedExameLevelRoute
   '/licao/$id': typeof AuthenticatedLicaoIdRoute
@@ -184,6 +193,7 @@ export interface FileRoutesById {
   '/_authenticated/missao': typeof AuthenticatedMissaoRoute
   '/_authenticated/revisao': typeof AuthenticatedRevisaoRoute
   '/_authenticated/voz': typeof AuthenticatedVozRoute
+  '/_authenticated/administracao_/pagamentos': typeof AuthenticatedAdministracaoPagamentosRoute
   '/_authenticated/dialogo/$id': typeof AuthenticatedDialogoIdRoute
   '/_authenticated/exame/$level': typeof AuthenticatedExameLevelRoute
   '/_authenticated/licao/$id': typeof AuthenticatedLicaoIdRoute
@@ -206,6 +216,7 @@ export interface FileRouteTypes {
     | '/missao'
     | '/revisao'
     | '/voz'
+    | '/administracao/pagamentos'
     | '/dialogo/$id'
     | '/exame/$level'
     | '/licao/$id'
@@ -226,6 +237,7 @@ export interface FileRouteTypes {
     | '/missao'
     | '/revisao'
     | '/voz'
+    | '/administracao/pagamentos'
     | '/dialogo/$id'
     | '/exame/$level'
     | '/licao/$id'
@@ -247,6 +259,7 @@ export interface FileRouteTypes {
     | '/_authenticated/missao'
     | '/_authenticated/revisao'
     | '/_authenticated/voz'
+    | '/_authenticated/administracao_/pagamentos'
     | '/_authenticated/dialogo/$id'
     | '/_authenticated/exame/$level'
     | '/_authenticated/licao/$id'
@@ -360,6 +373,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedVozRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/administracao_/pagamentos': {
+      id: '/_authenticated/administracao_/pagamentos'
+      path: '/administracao/pagamentos'
+      fullPath: '/administracao/pagamentos'
+      preLoaderRoute: typeof AuthenticatedAdministracaoPagamentosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/dialogo/$id': {
       id: '/_authenticated/dialogo/$id'
       path: '/dialogo/$id'
@@ -410,6 +430,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedMissaoRoute: typeof AuthenticatedMissaoRoute
   AuthenticatedRevisaoRoute: typeof AuthenticatedRevisaoRoute
   AuthenticatedVozRoute: typeof AuthenticatedVozRoute
+  AuthenticatedAdministracaoPagamentosRoute: typeof AuthenticatedAdministracaoPagamentosRoute
   AuthenticatedDialogoIdRoute: typeof AuthenticatedDialogoIdRoute
   AuthenticatedExameLevelRoute: typeof AuthenticatedExameLevelRoute
   AuthenticatedLicaoIdRoute: typeof AuthenticatedLicaoIdRoute
@@ -429,6 +450,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedMissaoRoute: AuthenticatedMissaoRoute,
   AuthenticatedRevisaoRoute: AuthenticatedRevisaoRoute,
   AuthenticatedVozRoute: AuthenticatedVozRoute,
+  AuthenticatedAdministracaoPagamentosRoute:
+    AuthenticatedAdministracaoPagamentosRoute,
   AuthenticatedDialogoIdRoute: AuthenticatedDialogoIdRoute,
   AuthenticatedExameLevelRoute: AuthenticatedExameLevelRoute,
   AuthenticatedLicaoIdRoute: AuthenticatedLicaoIdRoute,
