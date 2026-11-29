@@ -26,6 +26,9 @@ export function unlockHandsFree() {
   unlocked = true;
   try {
     const synth = typeof window !== "undefined" ? window.speechSynthesis : undefined;
+    synth?.resume();
+    const Ctx = typeof window !== "undefined" ? (window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext) : undefined;
+    if (Ctx) { const ctx = new Ctx(); void ctx.resume().finally(() => { void ctx.close(); }); }
     if (synth && typeof SpeechSynthesisUtterance !== "undefined") {
       const u = new SpeechSynthesisUtterance(" ");
       u.volume = 0;

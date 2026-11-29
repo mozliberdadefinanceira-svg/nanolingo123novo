@@ -42,7 +42,7 @@ describe("guided audio playback", () => {
     });
     return (loaded: { lang: string }[]) => { voices = loaded; events.dispatchEvent(new Event("voiceschanged")); };
   }
-  it("speaks Portuguese by language tag when the browser never lists voices", () => {
+  it("speaks Portuguese immediately by language tag when the browser never lists voices", () => {
     const events = new EventTarget();
     vi.stubGlobal("speechSynthesis", {
       cancel: vi.fn(), resume: vi.fn(), getVoices: () => [],
@@ -51,8 +51,6 @@ describe("guided audio playback", () => {
     });
     const error = vi.fn();
     speakSequence([{ text: "Ouve em inglês:", lang: "pt-BR" }], { onError: error });
-    expect(spoken).toHaveLength(0);
-    vi.advanceTimersByTime(1500);
     expect(spoken[0]?.lang).toBe("pt-BR");
     expect(error).not.toHaveBeenCalled();
   });
@@ -76,47 +74,23 @@ describe("guided audio playback", () => {
     vi.advanceTimersByTime(80);
     expect(spoken).toHaveLength(1);
   });
-  it.each(["pt-PT", "pt-BR"])("waits for voiceschanged before speaking Portuguese in %s", (lang) => {
-    const load = delayedVoices();
-    speak("Olá!", { lang });
-    expect(spoken).toHaveLength(0);
-    load([{ lang: "en-US" }, { lang }]);
-    expect(spoken).toHaveLength(1);
-    expect(spoken[0]?.voice).toEqual({ lang });
-    expect(spoken[0]?.lang).toBe(lang);
-    load([{ lang }]);
-    expect(spoken).toHaveLength(1);
-  });
-  it("uses another Portuguese region rather than the default English voice", () => {
-    const load = delayedVoices();
-    speak("Olá!", { lang: "pt-PT" });
-    load([{ lang: "en-US" }, { lang: "pt_BR" }]);
-    expect(spoken[0]?.voice).toEqual({ lang: "pt_BR" });
-    expect(spoken[0]?.lang).toBe("pt-BR");
-  });
-  it("never speaks Portuguese with English when no Portuguese voice is installed", () => {
+  it("never blocks Portuguese speech when only an English voice is listed", () => {
     delayedVoices();
-    const statuses: unknown[] = [];
-    const onStatus = (event: Event) => { if (event instanceof CustomEvent) statuses.push(event.detail); };
-    window.addEventListener("nanolingo:portuguese-voice", onStatus);
     speak("Olá!", { lang: "pt-PT" });
-    vi.advanceTimersByTime(5000);
-    expect(spoken).toHaveLength(0);
-    expect(statuses).toEqual([false]);
-    window.removeEventListener("nanolingo:portuguese-voice", onStatus);
+    expect(spoken).toHaveLength(1);
+    expect(spoken[0]?.lang).toBe("pt-PT");
+    expect(spoken[0]?.voice).toBeFalsy();
   });
-  it("cancels Portuguese waiting for voices when microphone capture starts", () => {
+  it("uses a Portuguese voice when one is listed", () => {
     const load = delayedVoices();
-    speakSequence([{ text: "Ouve.", lang: "pt-PT" }, { text: "Hello", lang: "en-US" }]);
-    cancelSpeech();
-    load([{ lang: "pt-PT" }, { lang: "en-US" }]);
-    vi.advanceTimersByTime(5000);
-    expect(spoken).toHaveLength(0);
+    load([{ lang: "en-US" }, { lang: "pt_BR" }]);
+    speak("Olá!", { lang: "pt-PT" });
+    expect(spoken[0]?.voice).toEqual({ lang: "pt_BR" });
   });
   it("keeps a delayed Portuguese instruction ahead of the English training example", () => {
     const load = delayedVoices();
-    speakSequence([{ text: "Ouve.", lang: "pt-BR" }, { text: "Hello", lang: "en-US" }]);
     load([{ lang: "pt-BR" }, { lang: "en-US" }]);
+    speakSequence([{ text: "Ouve.", lang: "pt-BR" }, { text: "Hello", lang: "en-US" }]);
     expect(spoken.map((audio) => audio.lang)).toEqual(["pt-BR"]);
     spoken[0]?.onend?.();
     expect(spoken.map((audio) => audio.lang)).toEqual(["pt-BR", "en-US"]);

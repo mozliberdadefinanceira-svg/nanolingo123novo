@@ -177,7 +177,8 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
   const nextRef = useRef<() => void>(() => {});
   const autoEnd = () => { setAudioProblem(false); if (automatic && s) { setAutoStep(s.key); setAutoRequest((value) => value + 1); } };
   // Silent speech must not stall hands-free practice: the instruction stays on screen and the mic still opens.
-  const audioFailed = () => { setAudioProblem(true); setListening(false); if (automatic && s) { setAutoStep(s.key); setAutoRequest((value) => value + 1); } };
+  // Failed speech never opens the mic into silence: show the audio button and wait for the learner.
+  const audioFailed = () => { setAudioProblem(true); setListening(false); setAutoStep(null); };
   const instruction = () => {
     if (!s) return;
     setAudioProblem(false);
@@ -186,10 +187,13 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
     return speakSequence(parts, { onEnd: autoEnd, onError: audioFailed });
   };
 
+  const startedByTap = useRef<number | null>(null);
   useEffect(() => {
     setHelp(null); setPicked(null); setLeft(timer ?? 0); setMiss(null); setConfirm(null); setCapsuleOpen(false);
     silences.current = 0; autoMisses.current = 0;
     if (!s || gated) return;
+    // The Começar tap already started this step's speech inside the gesture; do not cancel it.
+    if (startedByTap.current === s.key) { startedByTap.current = null; return; }
     let stop: (() => void) | undefined;
     const revision = speechRevision();
     const audio = setTimeout(() => {
@@ -355,7 +359,7 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
         <h2 className="font-display text-3xl font-bold">Treino mãos-livres</h2>
         <p className="mt-2 text-muted-foreground">Eu falo, tu respondes em voz alta. Eu ouço, corrijo e avanço sozinho — sem tocar em nada.</p>
       </div>
-      <Button size="lg" className="h-auto w-full max-w-sm rounded-2xl py-5 font-display text-xl font-bold" onClick={() => { unlockHandsFree(); setStarted(true); }}>
+      <Button size="lg" className="h-auto w-full max-w-sm rounded-2xl py-5 font-display text-xl font-bold" onClick={() => { unlockHandsFree(); if (s) { startedByTap.current = s.key; instruction(); } setStarted(true); }}>
         <Mic className="h-6 w-6" />Começar
       </Button>
       <p className="text-xs text-muted-foreground">Se o navegador pedir, permite o microfone.</p>

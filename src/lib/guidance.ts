@@ -42,7 +42,8 @@ export function pageGuide(path: string): GuideStep[] {
   if (path === "/revisao") return [{ text: "Esta é a revisão. Aqui praticas as palavras em que tiveste dificuldade. Toca em Começar e responde só com a voz; eu avanço sozinho." }];
   if (path === "/administracao") return [{ text: "Esta é a administração. Aqui vês os alunos, o último acesso e o progresso, e podes dar ou retirar o acesso completo." }];
   if (path === "/convidar") return [{ text: "Aqui convidas amigos. Copia o teu link ou toca em Partilhar para enviar pelo WhatsApp. Em baixo vês a lista de quem já entrou com o teu convite." }];
-  if (path.startsWith("/licao/")) return [{ text: "Esta é a lição. Toca em Começar uma vez. Eu digo a palavra, tu repetes, e eu passo sozinho para a próxima." }];
+  // Lessons explain themselves on the Começar screen; a page guide here would cancel the lesson's own speech.
+  if (path.startsWith("/licao/")) return [];
   if (path === "/missao") return [{ text: "Bem-vindo ao NanoLingo! Vou ensinar-te a pedir um café. Toca em Aceito a missão para ouvir e repetir. Se quiseres ouvir esta orientação, toca no altifalante aqui.", selector: "button", label: "Aceito a missão" }];
   if (path === "/coisas") return [
     { text: "Toca em Praticar meus objetos para aprender os nomes dos objetos que já estão aqui.", selector: "button", label: "Praticar meus objetos" },

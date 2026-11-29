@@ -148,7 +148,7 @@ function queueSpeech(synth: SpeechSynthesis, audio: SpeechSynthesisUtterance, ru
   const play = () => {
     if (run !== speechRun) return false;
     const voice = americanVoice(synth, audio.lang);
-    if (portuguese && !voice) return false;
+    // No listed voice is fine: most engines still speak from the language tag alone.
     if (voice) { audio.voice = voice; audio.lang = voice.lang.replace(/_/g, "-"); }
     if (portuguese) window.dispatchEvent(new CustomEvent("nanolingo:portuguese-voice", { detail: true }));
     synth.speak(audio);
@@ -436,12 +436,12 @@ export function listen(lang: string, opts: ListenOpts = {}): { promise: Promise<
     };
     rec.onend = () => {
       const early = !heardAny && !finals.length && !interim.length && Date.now() - t0 < graceMs;
-      if (!stopped && early && (lastErr === null || lastErr === "no-speech")) {
+      if (!stopped && early && restarts < 2 && (lastErr === null || lastErr === "no-speech")) {
         restarts++; lastErr = null; opts.onReady?.(false);
         setTimeout(() => {
           if (stopped) return finish();
           try { rec.start(); } catch { finish(); }
-        }, 120);
+        }, 700);
         return;
       }
       // Mobile voice servers drop single requests on weak data: retry twice while still online.
