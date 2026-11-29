@@ -183,12 +183,16 @@ function queueSpeech(synth: SpeechSynthesis, audio: SpeechSynthesisUtterance, ru
   ready();
 }
 
-/** Chrome on Android silently drops an utterance spoken in the same tick as cancel(). */
+/** Chrome on Android silently drops an utterance spoken soon after cancel(). */
+export const CANCEL_GAP_MS = 250;
+/** An utterance that has not started by now was dropped by the engine. */
+export const SPEECH_STALL_MS = 4000;
 function afterCancel(synth: SpeechSynthesis, run: number, start: () => void) {
   const busy = synth.speaking || synth.pending;
+  // Idle engine: speak at once. A cancel() right before speak() is what drops it on Android.
+  if (!busy) { try { synth.resume(); } catch { /* ignore */ } start(); return; }
   synth.cancel(); synth.resume();
-  if (!busy) { start(); return; }
-  setTimeout(() => { if (run === speechRun) start(); }, 80);
+  setTimeout(() => { if (run === speechRun) start(); }, CANCEL_GAP_MS);
 }
 
 export function speak(text: string, opts: { slow?: boolean; lang?: string } = {}) {
@@ -203,7 +207,9 @@ export const speechRevision = () => speechRun;
 
 export function cancelSpeech() {
   newSpeechRun();
-  if (typeof window !== "undefined") window.speechSynthesis?.cancel();
+  // cancel() on an idle engine makes Android drop the next utterance: only stop real audio.
+  const synth = typeof window !== "undefined" ? window.speechSynthesis : undefined;
+  if (synth && (synth.speaking || synth.pending || typeof synth.speaking !== "boolean")) synth.cancel();
 }
 
 /** Keep Portuguese instructions and English examples in order, without overlapping voices. */
@@ -218,7 +224,7 @@ export function speakSequence(parts: SpokenPart[], callbacks: { onEnd?: () => vo
     clearTimeout(watchdog);
     if (run !== speechRun) return;
     // One stuck part must not silence the whole turn: skip ahead once something was heard.
-    if (spokeAny) { synth.cancel(); setTimeout(() => next(current + 1), 80); return; }
+    if (spokeAny) { synth.cancel(); setTimeout(() => next(current + 1), CANCEL_GAP_MS); return; }
     cancelSpeech(); callbacks.onError?.();
   };
   const next = (index: number, attempt = 0) => {
@@ -233,10 +239,10 @@ export function speakSequence(parts: SpokenPart[], callbacks: { onEnd?: () => vo
       if (run !== speechRun || started) return;
       if (attempt > 0) { fail(); return; }
       synth.cancel(); synth.resume();
-      setTimeout(() => next(index, attempt + 1), 80);
+      setTimeout(() => next(index, attempt + 1), CANCEL_GAP_MS);
     };
     clearTimeout(watchdog);
-    watchdog = setTimeout(stalled, 6000);
+    watchdog = setTimeout(stalled, SPEECH_STALL_MS);
     audio.onstart = () => { started = true; clearTimeout(watchdog); watchdog = setTimeout(fail, 60000); };
     audio.onend = () => { started = true; spokeAny = true; clearTimeout(watchdog); next(index + 1); };
     queueSpeech(synth, audio, run, fail);
@@ -511,16 +517,25 @@ export const tone = (ok: boolean) => sfx(ok ? "ok" : "wrong");
  * silent utterance so later automatic lesson audio is allowed to play instead of staying silent.
  */
 let primed = false;
+let primedByGesture = false;
+export const speechPrimed = () => primedByGesture;
+/**
+ * iOS/Android only allow speech that first started inside a real activation gesture. A touch's
+ * pointerdown is not one: prime on click/touchend/keydown, so lessons opened by a tap can talk at once.
+ */
 export function primeSpeechOnFirstTap() {
   if (primed || typeof window === "undefined" || !window.speechSynthesis) return;
   primed = true;
+  const events = ["click", "touchend", "keydown"] as const;
   const unlock = () => {
-    window.removeEventListener("pointerdown", unlock, true); window.removeEventListener("keydown", unlock, true);
+    events.forEach((type) => window.removeEventListener(type, unlock, true));
+    primedByGesture = true;
     try {
       const synth = window.speechSynthesis;
+      synth.resume();
       if (synth.speaking || synth.pending) return;
       const u = new SpeechSynthesisUtterance(" "); u.volume = 0; synth.speak(u);
     } catch { /* ignore */ }
   };
-  window.addEventListener("pointerdown", unlock, true); window.addEventListener("keydown", unlock, true);
+  events.forEach((type) => window.addEventListener(type, unlock, true));
 }

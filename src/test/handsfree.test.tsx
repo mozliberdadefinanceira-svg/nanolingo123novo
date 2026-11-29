@@ -106,10 +106,14 @@ describe("hands-free lesson turns", () => {
     expect(microphones).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Falar" })).toBeEnabled();
   });
-  it("never opens the microphone when the tutor's speech fails; shows the audio button", async () => {
+  it("retries the tutor's speech once by itself, then waits with the audio button and no microphone", async () => {
     render(<Session handsFree initial={[step("sayEn", word)]} onFinish={() => {}} />);
     await time(250);
     await act(async () => { audios[0]?.onerror?.(); });
+    await time(1200);
+    expect(audios.length).toBeGreaterThan(1);
+    expect(screen.queryByRole("button", { name: /Ativar áudio/ })).toBeNull();
+    await act(async () => { audios.at(-1)?.onerror?.(); });
     await time(5000);
     expect(microphones).toHaveLength(0);
     expect(screen.getByRole("button", { name: /Ativar áudio/ })).toBeInTheDocument();

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { speak, speakGuided, speakSequence, cancelSpeech } from "@/lib/speech";
+import { speak, speakGuided, speakSequence, cancelSpeech, CANCEL_GAP_MS } from "@/lib/speech";
 
 class FakeUtterance {
   text: string;
@@ -72,7 +72,19 @@ describe("guided audio playback", () => {
     speakSequence([{ text: "key", lang: "en-US" }]);
     expect(spoken).toHaveLength(0);
     vi.advanceTimersByTime(80);
+    expect(spoken).toHaveLength(0);
+    vi.advanceTimersByTime(CANCEL_GAP_MS);
     expect(spoken).toHaveLength(1);
+  });
+  it("speaks at once on an idle engine without a cancel() that Android would drop it after", () => {
+    const cancel = vi.fn();
+    vi.stubGlobal("speechSynthesis", {
+      speaking: false, pending: false, cancel, resume: vi.fn(), getVoices: () => [{ lang: "en-US" }],
+      speak: (audio: FakeUtterance) => spoken.push(audio),
+    });
+    speakSequence([{ text: "hello", lang: "en-US" }]);
+    expect(spoken.map((u) => u.text)).toEqual(["hello"]);
+    expect(cancel).not.toHaveBeenCalled();
   });
   it("never blocks Portuguese speech when only an English voice is listed", () => {
     delayedVoices();

@@ -181,7 +181,19 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
   const autoEnd = () => { setAudioProblem(false); if (automatic && s) { setAutoStep(s.key); setAutoRequest((value) => value + 1); } };
   // Silent speech must not stall hands-free practice: the instruction stays on screen and the mic still opens.
   // Failed speech never opens the mic into silence: show the audio button and wait for the learner.
-  const audioFailed = () => { setAudioProblem(true); setListening(false); setAutoStep(null); };
+  // A cold speech engine often drops the first try: retry once by itself before asking for a tap.
+  const audioRetried = useRef<number | null>(null);
+  const instructionRef = useRef<() => void>(() => {});
+  const audioFailed = () => {
+    setListening(false); setAutoStep(null);
+    if (s && audioRetried.current !== s.key) {
+      audioRetried.current = s.key;
+      const revision = speechRevision();
+      setTimeout(() => { if (speechRevision() === revision) instructionRef.current(); }, 800);
+      return;
+    }
+    setAudioProblem(true);
+  };
   const instruction = () => {
     if (!s) return;
     setAudioProblem(false);
@@ -189,6 +201,7 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
     const parts = guidanceVoiceOn(p) ? lessonInstruction(s.type, s.word, loc, automatic) : [{ text: s.type === "sayPt" ? ptOf(s.word, loc) : s.type === "inverted" ? ptOf(s.word, loc) : s.word.en, lang: speechLang(s.type === "sayPt" || s.type === "inverted" ? "pt" : "en", loc) }];
     return speakSequence(parts, { onEnd: autoEnd, onError: audioFailed });
   };
+  instructionRef.current = instruction;
 
   const startedByTap = useRef<number | null>(null);
   useEffect(() => {
@@ -462,7 +475,7 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
       <div className={`${handsFree ? "mt-4" : "mt-auto"} flex flex-col items-center gap-4 pb-4`}>
         {handsFree && <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
           <Button variant="ghost" size="sm" aria-pressed={automatic} onClick={() => { setAutomatic(!automatic); setListening(false); }}><Mic className="h-4 w-4" />{automatic ? "Mãos-livres ligado" : "Ativar mãos-livres"}</Button>
-          {audioProblem && <Button variant="secondary" size="sm" onClick={() => setRetry((value) => value + 1)}><Volume2 className="h-4 w-4" />Ativar áudio e tentar</Button>}
+          {audioProblem && <Button variant="secondary" size="sm" onClick={() => { unlockHandsFree(); instruction(); }}><Volume2 className="h-4 w-4" />Ativar áudio e tentar</Button>}
           {audioProblem && <p role="alert" className="w-full text-sm text-muted-foreground">O áudio ou o microfone não arrancou. Toca para tentar de novo ou permite o microfone no navegador.</p>}
         </div>}
         <div className={handsFree ? "lesson-voice-stage" : "w-full"}>

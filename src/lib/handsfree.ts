@@ -1,3 +1,4 @@
+import { speechPrimed } from "./speech";
 /** Hands-free practice: one tap unlocks audio + mic for the whole visit, then turns run by themselves. */
 let unlocked = false;
 const listeners = new Set<() => void>();
@@ -52,6 +53,8 @@ export const shouldRevealAfterMiss = (misses: number, teaching: boolean) => !tea
 /** Opening a practice screen with a tap already gives the browser's audio permission: unlock without a second tap. */
 export function unlockIfActivated() {
   const activation = typeof navigator !== "undefined" ? (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation : undefined;
-  if (activation?.hasBeenActive && !unlocked) unlockHandsFree();
+  // iPhones need the speech engine itself primed inside a tap; elsewhere any earlier tap is enough.
+  const ios = typeof navigator !== "undefined" && /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  if (!unlocked && (speechPrimed() || (activation?.hasBeenActive && !ios))) unlockHandsFree();
   return unlocked;
 }
