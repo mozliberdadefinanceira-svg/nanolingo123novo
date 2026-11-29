@@ -89,3 +89,13 @@
 
 - [x] Lesson audio plays automatically on entry (no tap to hear, speak or continue); fully hands-free word → meaning → mic → praise → next
 - [x] Fix stuck microphone (lease/busy) and mute speech (simpler tutor utterances)
+
+## Definições e planos abertos
+- [x] Mostrar Básico e Avançado abertos após a Classe 10, antes do idioma de apoio, com vantagens, preços e pagamento.
+- [x] Remover o atalho separado “Planos e pagamento” das definições.
+- [x] Substituir os controlos confusos por botões diretos para ativar/desativar a voz e as orientações faladas.
+- [x] Verificar a página autenticada em celular e computador e executar os testes relevantes.
+
+## Início automático das aulas
+- [x] Verificar e corrigir a fala imediata da instrução, significado e pedido de repetição ao começar, mantendo o fluxo sem cliques.
+- [x] Testar a sequência de áudio e microfone no navegador e executar os testes de voz; 264 testes passam.

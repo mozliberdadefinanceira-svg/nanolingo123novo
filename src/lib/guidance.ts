@@ -59,7 +59,7 @@ export function pageGuide(path: string): GuideStep[] {
   if (path.startsWith("/exame/")) return [{ text: "Antes do exame, segue a indicação desta tela. Revê o resumo ou pratica as palavras que faltam. Quando estiveres pronto, toca em Começar exame.", selector: "button", label: "Começar" }];
   if (path === "/definicoes") return [
     { text: "Escolhe o português que usas. As explicações e o significado das palavras seguem esse idioma.", selector: "button", label: "Português" },
-    { text: "Podes ativar ou silenciar a voz das instruções. Se o microfone não funcionar, faz o teste de microfone mais abaixo.", selector: '[aria-label="Voz das instruções"]' },
+    { text: "Podes ativar ou desativar a voz do NanoLingo e as orientações faladas. Se o microfone não funcionar, faz o teste de microfone mais abaixo.", selector: '[aria-label="Orientações faladas em português"]' },
   ];
   return [{ text: "Segue a indicação da prática. Ouve primeiro, responde no idioma pedido e continua depois da confirmação." }];
 }

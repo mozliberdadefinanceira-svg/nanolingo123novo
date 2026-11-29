@@ -375,7 +375,7 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
         <h2 className={compact ? "font-display text-2xl font-bold" : "font-display text-3xl font-bold"}>Treino mãos-livres</h2>
         <p className={compact ? "mt-1 text-sm text-muted-foreground" : "mt-2 text-muted-foreground"}>Eu falo, tu respondes em voz alta. Eu ouço, corrijo e avanço sozinho — sem tocar em nada.</p>
       </div>
-      <Button size="lg" className={compact ? "h-auto w-full max-w-sm rounded-xl py-3 font-display text-lg font-bold" : "h-auto w-full max-w-sm rounded-2xl py-5 font-display text-xl font-bold"} onClick={() => { unlockHandsFree(); if (s) { startedByTap.current = s.key; instruction(); } setStarted(true); }}>
+      <Button size="lg" data-speech-starts="true" className={compact ? "h-auto w-full max-w-sm rounded-xl py-3 font-display text-lg font-bold" : "h-auto w-full max-w-sm rounded-2xl py-5 font-display text-xl font-bold"} onClick={() => { unlockHandsFree(false); if (s) { startedByTap.current = s.key; instruction(); } setStarted(true); }}>
         <Mic className="h-6 w-6" />Começar
       </Button>
       <p className="text-xs text-muted-foreground">Se o navegador pedir, permite o microfone.</p>
@@ -477,7 +477,7 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
       <div className={compact ? "mt-auto flex shrink-0 flex-col items-center gap-1 pb-0" : `${handsFree ? "mt-4" : "mt-auto"} flex flex-col items-center gap-4 pb-4`}>
         {handsFree && <div className={compact ? "flex w-full flex-wrap items-center justify-between gap-1 border-t border-border pt-1.5" : "flex w-full flex-wrap items-center justify-between gap-2 border-t border-border pt-3"}>
           <Button variant="ghost" size="sm" aria-pressed={automatic} className={compact ? "h-7 px-2 text-[11px]" : undefined} onClick={() => { setAutomatic(!automatic); setListening(false); }}><Mic className="h-4 w-4" />{automatic ? "Mãos-livres ligado" : "Ativar mãos-livres"}</Button>
-          {audioProblem && <Button variant="secondary" size="sm" onClick={() => { unlockHandsFree(); instruction(); }}><Volume2 className="h-4 w-4" />Ativar áudio e tentar</Button>}
+          {audioProblem && <Button variant="secondary" size="sm" onClick={() => { unlockHandsFree(false); instruction(); }}><Volume2 className="h-4 w-4" />Ativar áudio e tentar</Button>}
           {audioProblem && <p role="alert" className={compact ? "w-full text-[11px] leading-tight text-muted-foreground" : "w-full text-sm text-muted-foreground"}>O áudio ou o microfone não arrancou. Toca para tentar de novo ou permite o microfone no navegador.</p>}
         </div>}
         <div className={handsFree ? "lesson-voice-stage" : "w-full"} data-compact={compact}>

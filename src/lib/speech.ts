@@ -531,12 +531,15 @@ export function primeSpeechOnFirstTap() {
   if (primed || typeof window === "undefined" || !window.speechSynthesis) return;
   primed = true;
   const events = ["click", "touchend", "keydown"] as const;
-  const unlock = () => {
+  const unlock = (event: Event) => {
     events.forEach((type) => window.removeEventListener(type, unlock, true));
     primedByGesture = true;
     try {
       const synth = window.speechSynthesis;
       synth.resume();
+      // Começar speaks the real tutor instruction in this same gesture. Do not insert a silent
+      // utterance that the instruction would immediately have to cancel (Android may drop both).
+      if (event.target instanceof Element && event.target.closest('[data-speech-starts="true"]')) return;
       if (synth.speaking || synth.pending) return;
       const u = new SpeechSynthesisUtterance(" "); u.volume = 0; synth.speak(u);
     } catch { /* ignore */ }

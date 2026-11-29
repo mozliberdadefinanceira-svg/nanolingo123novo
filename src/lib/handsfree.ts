@@ -23,14 +23,16 @@ export const isHandsFreeUnlocked = () => unlocked;
 export function subscribeUnlock(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; }
 
 /** Must run inside the learner's tap so mobile browsers allow later automatic speech. */
-export function unlockHandsFree() {
+export function unlockHandsFree(primeWithSilence = true) {
   unlocked = true;
   try {
     const synth = typeof window !== "undefined" ? window.speechSynthesis : undefined;
     synth?.resume();
     const Ctx = typeof window !== "undefined" ? (window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext) : undefined;
     if (Ctx) { const ctx = new Ctx(); void ctx.resume().finally(() => { void ctx.close(); }); }
-    if (synth && typeof SpeechSynthesisUtterance !== "undefined") {
+    // When Começar immediately speaks the tutor instruction, that real utterance is the primer.
+    // A silent utterance here would be cancelled at once and can make Android drop the lesson audio.
+    if (primeWithSilence && synth && typeof SpeechSynthesisUtterance !== "undefined") {
       const u = new SpeechSynthesisUtterance(" ");
       u.volume = 0;
       synth.speak(u);

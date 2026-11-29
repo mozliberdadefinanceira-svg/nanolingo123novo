@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { speak, speakGuided, speakSequence, cancelSpeech, CANCEL_GAP_MS } from "@/lib/speech";
+import { speak, speakGuided, speakSequence, cancelSpeech, primeSpeechOnFirstTap, CANCEL_GAP_MS } from "@/lib/speech";
+import { unlockHandsFree } from "@/lib/handsfree";
 
 class FakeUtterance {
   text: string;
   lang = "";
   rate = 1;
+  volume = 1;
   voice: unknown = null;
   onstart: (() => void) | null = null;
   onboundary: ((event: { charIndex: number }) => void) | null = null;
@@ -45,6 +47,18 @@ describe("guided audio playback", () => {
     });
     return (loaded: { lang: string }[]) => { voices = loaded; events.dispatchEvent(new Event("voiceschanged")); };
   }
+  it("starts the real tutor instruction on Começar without a silent utterance to cancel", () => {
+    primeSpeechOnFirstTap();
+    const start = document.createElement("button");
+    start.dataset["speechStarts"] = "true";
+    document.body.append(start);
+    start.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    unlockHandsFree(false);
+    speakSequence([{ text: "Hello", lang: "en-US" }, { text: "Em português significa: Olá. Agora repete em inglês.", lang: "pt-PT" }]);
+    expect(spoken.map((audio) => audio.text)).toEqual(["Hello"]);
+    expect(spoken[0]?.volume).not.toBe(0);
+    start.remove();
+  });
   it("speaks Portuguese immediately by language tag when the browser never lists voices", () => {
     const events = new EventTarget();
     vi.stubGlobal("speechSynthesis", {
