@@ -16,6 +16,7 @@ import { Greeting } from "@/components/Greeting";
 import { mentorLine } from "@/lib/mentor";
 import { AudioInstruction } from "@/components/AudioInstruction";
 import { Button } from "@/components/ui/button";
+import { WhatsAppShare } from "@/components/WhatsAppShare";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
@@ -51,13 +52,14 @@ function Home() {
 
   return (
     <Shell>
-      <header className="mb-6 flex items-center justify-between">
-        <div>
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="font-display text-3xl font-bold text-primary">NanoLingo</h1>
           <p className="text-xs font-semibold text-muted-foreground">Do zero à vida real · inglês americano</p>
         </div>
-        <div className="flex gap-2 text-sm font-bold">
+        <div className="flex items-center gap-2 text-sm font-bold">
           <span className="rounded-full bg-accent/15 px-3 py-1">🔥 {p.streakDays}</span>
+          <WhatsAppShare compact />
           <span className="rounded-full bg-secondary px-3 py-1">⭐ {p.xp} XP</span>
         </div>
       </header>

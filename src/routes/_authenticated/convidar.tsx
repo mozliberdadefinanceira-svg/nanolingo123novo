@@ -5,6 +5,10 @@ import { Shell } from "@/components/Shell";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { displayContact, inviteLink } from "@/lib/referral";
+import { WhatsAppShare } from "@/components/WhatsAppShare";
+import { useReferralCode } from "@/hooks/use-referral-code";
+import { useProgress } from "@/lib/progress";
+import { progressShareMessage, PUBLIC_APP_ORIGIN, whatsappShareLink } from "@/lib/whatsapp-share";
 
 export const Route = createFileRoute("/_authenticated/convidar")({
   head: () => ({ meta: [
@@ -21,7 +25,8 @@ export const Route = createFileRoute("/_authenticated/convidar")({
 type Invitee = { name: string; contact: string | null; contact_method: string; joined_at: string; active: boolean };
 
 function Invite() {
-  const [code, setCode] = useState<string | null>(null);
+  const { data: code, isError: codeError } = useReferralCode();
+  const p = useProgress();
   const [people, setPeople] = useState<Invitee[] | null>(null);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
@@ -30,26 +35,25 @@ function Invite() {
       const { data: auth } = await supabase.auth.getUser();
       const id = auth.user?.id;
       if (!id) return;
-      const [{ data: profile, error: e1 }, { data: list, error: e2 }] = await Promise.all([
-        supabase.from("profiles").select("referral_code").eq("id", id).maybeSingle(),
-        supabase.rpc("my_referrals"),
-      ]);
-      if (e1 || e2) setError("Não consegui carregar os teus convites. Verifica a internet.");
-      setCode(profile?.referral_code ?? null);
+      const { data: list, error: e2 } = await supabase.rpc("my_referrals");
+      if (e2) setError("Não consegui carregar os teus convites. Verifica a internet.");
       setPeople((list as Invitee[] | null) ?? []);
     })();
   }, []);
-  const link = code && typeof window !== "undefined" ? inviteLink(window.location.origin, code) : "";
-  const message = `Estou a aprender inglês com a minha voz no NanoLingo! Entra com o meu link: ${link}`;
-  async function copy() { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000); }
+  const link = code ? inviteLink(PUBLIC_APP_ORIGIN, code) : "";
+  const message = code ? progressShareMessage({ streakDays: p.streakDays, xp: p.xp, code }) : "";
+  async function copy() {
+    try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000); }
+    catch { setError("Não consegui copiar. Podes selecionar o link acima para o copiar."); }
+  }
   async function share() {
-    if (navigator.share) { try { await navigator.share({ title: "NanoLingo", text: message, url: link }); } catch { /* cancelled */ } }
-    else window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, "_blank");
+    if (navigator.share) { try { await navigator.share({ title: "NanoLingo", text: message }); } catch { /* cancelled */ } }
+    else window.open(whatsappShareLink(message), "_blank", "noopener,noreferrer");
   }
   return (
     <Shell>
       <h1 className="font-display text-3xl font-bold">Convidar amigos</h1>
-      {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
+      {(error || codeError) && <p role="alert" className="mt-3 text-sm text-destructive">{error || "Não consegui carregar o teu código. Verifica a internet e tenta novamente."}</p>}
       <section className="mt-5 rounded-3xl border-2 border-primary/25 bg-card p-5 shadow-[var(--shadow-pop)]">
         <p className="text-xs font-extrabold uppercase tracking-widest text-muted-foreground">O teu código</p>
         <p className="mt-1 font-display text-4xl font-bold tracking-widest text-primary">{code ?? "…"}</p>
@@ -58,6 +62,7 @@ function Invite() {
           <Button variant="secondary" disabled={!link} onClick={copy}><Copy />{copied ? "Copiado!" : "Copiar link"}</Button>
           <Button disabled={!link} onClick={share}><Share2 />Partilhar</Button>
         </div>
+        <div className="mt-3"><WhatsAppShare /></div>
       </section>
       <h2 className="mt-6 flex items-center gap-2 font-display text-xl font-bold"><Users className="h-5 w-5" />Quem convidaste {people ? `(${people.length})` : ""}</h2>
       {people === null ? <p className="mt-2 text-sm text-muted-foreground">A carregar…</p> : people.length === 0 ? (

@@ -5,6 +5,7 @@ import { vibrate } from "@/lib/celebration";
 import { cheer } from "@/lib/warmth";
 import { Mentor } from "@/components/Mentor";
 import { mentorLine } from "@/lib/mentor";
+import { WhatsAppShare } from "@/components/WhatsAppShare";
 
 /** End-of-win celebration with a warm invitation to take one more short step. */
 export function Celebrate({ emoji = "🎉", title, stats, children, seed = 0 }: { emoji?: string; title: string; stats: { label: string; value: string }[]; children?: ReactNode; seed?: number }) {
@@ -23,6 +24,7 @@ export function Celebrate({ emoji = "🎉", title, stats, children, seed = 0 }: 
         ))}
       </div>
       {children}
+      <WhatsAppShare achievement={title} />
       <Link to="/jogos" className="w-full max-w-sm animate-cta-pulse rounded-2xl bg-accent py-4 font-display text-lg font-bold text-accent-foreground shadow-[var(--shadow-pop)]">
         ⚡ Mais 60 segundos! Estás a voar
       </Link>

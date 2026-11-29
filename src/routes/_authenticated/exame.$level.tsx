@@ -7,6 +7,7 @@ import { LEVELS, levelWords, shuffle, T, gradeName } from "@/lib/content";
 import { update, useProgress, levelUnlocked, statusOf, PASS_RATE, checkpointDone } from "@/lib/progress";
 import { focusWords, injectFocus, resolveWord } from "@/lib/focus";
 import type { Word } from "@/lib/content";
+import { WhatsAppShare } from "@/components/WhatsAppShare";
 
 export const Route = createFileRoute("/_authenticated/exame/$level")({
   head: ({ params }) => ({ meta: [
@@ -86,6 +87,7 @@ function Exam() {
         <Center emoji="🥳" title="Aprovado!">
           <p>{Math.round(score * 100)}% de acerto. {n < LEVELS.length ? `A ${gradeName(n + 1, p.locale)} está aberta.` : "Completaste a trilha: agora é praticar com o mundo real!"} +100 XP</p>
           <Link to="/" className="w-full max-w-sm rounded-2xl bg-primary py-4 font-bold text-primary-foreground">Ver próxima etapa</Link>
+          <WhatsAppShare achievement={`Passei no exame da ${gradeName(n, p.locale)}`} />
         </Center>
       )}
 

@@ -1,5 +1,9 @@
 # NanoLingo — expansão da trilha
 
+## Partilha de progresso no WhatsApp
+- [ ] Adicionar mensagem com ofensiva, XP e convite pessoal nas comemorações, convites e Início.
+- [ ] Testar o link e verificar a partilha com uma conta autenticada em computador e celular.
+
 - [x] Destacar a escolha do país antes do cadastro, com bandeiras e avanço para o formulário.
 - [x] Fixar bandeira/prefixo no celular e limitar os dígitos pelo país, com testes.
 - [x] Confirmar no acesso e no fluxo real que o progresso continua sincronizado na nuvem.
