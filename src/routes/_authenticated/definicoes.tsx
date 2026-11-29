@@ -89,6 +89,7 @@ function Settings() {
         <span>Orientação falada em português</span><span>{guidanceVoiceOn(p) ? "Ativada" : "Silenciada"}</span>
       </Button>
       <MicCheck lang="en-US" />
+      <Link to="/planos" className="mt-6 block border-t border-border py-4 font-bold text-primary">💳 Planos e pagamento</Link>
       <Link to="/convidar" className="mt-6 block border-t border-border py-4 font-bold text-primary">🎁 Convidar amigos</Link>
       <Link to="/voz" className="block block border-t border-border py-4 font-bold text-primary">🎙️ Cápsula da Minha Voz · antes e depois</Link>
       <div className="mt-8 rounded-2xl bg-secondary p-4">

@@ -17,7 +17,7 @@ export const getAdminStudents = createServerFn({ method: "POST" }).middleware([r
 export const changeStudentAccess = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => accessChangeSchema.parse(input)).handler(async ({ context, data }) => {
   const role = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
   requireAdminRole(role.data, !!role.error);
-  const { error } = await context.supabase.from("student_access").upsert({ user_id: data.userId, full_access: data.fullAccess, changed_by: context.userId, updated_at: new Date().toISOString() });
+  const { error } = await context.supabase.from("student_access").upsert({ user_id: data.userId, full_access: data.fullAccess, plan: data.fullAccess ? "advanced" : "free", changed_by: context.userId, updated_at: new Date().toISOString() });
   if (error) throw new Error("Não foi possível alterar o acesso. Tenta novamente.");
   return { userId: data.userId, fullAccess: data.fullAccess };
 });

@@ -14,6 +14,51 @@ export type Database = {
   }
   public: {
     Tables: {
+      payment_requests: {
+        Row: {
+          amount: string
+          country: string
+          created_at: string
+          id: string
+          method: string
+          plan: string
+          proof_path: string
+          reference: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          amount?: string
+          country: string
+          created_at?: string
+          id?: string
+          method: string
+          plan: string
+          proof_path?: string
+          reference?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id?: string
+        }
+        Update: {
+          amount?: string
+          country?: string
+          created_at?: string
+          id?: string
+          method?: string
+          plan?: string
+          proof_path?: string
+          reference?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       payment_settings: {
         Row: {
           data: Json
@@ -105,18 +150,21 @@ export type Database = {
         Row: {
           changed_by: string | null
           full_access: boolean
+          plan: string
           updated_at: string
           user_id: string
         }
         Insert: {
           changed_by?: string | null
           full_access?: boolean
+          plan?: string
           updated_at?: string
           user_id: string
         }
         Update: {
           changed_by?: string | null
           full_access?: boolean
+          plan?: string
           updated_at?: string
           user_id?: string
         }
@@ -202,6 +250,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      my_plan: { Args: never; Returns: string }
       my_referrals: {
         Args: never
         Returns: {
@@ -213,6 +262,7 @@ export type Database = {
         }[]
       }
       record_student_visit: { Args: never; Returns: undefined }
+      student_payment_info: { Args: never; Returns: Json }
     }
     Enums: {
       app_role: "admin" | "user"

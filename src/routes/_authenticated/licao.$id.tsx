@@ -10,6 +10,10 @@ import { LEVELS, topicLabel, type Word } from "@/lib/content";
 import { scheduleReview, spokenToday, update, useProgress, topicUnlocked } from "@/lib/progress";
 import { getPersonalItems, selectPersonalItems } from "@/lib/personal";
 import { focusWords, injectFocus } from "@/lib/focus";
+import { useQuery } from "@tanstack/react-query";
+import { getMyPlan } from "@/lib/plans.functions";
+import { planAllows, requiredPlan } from "@/lib/plans";
+import { PlanLock } from "@/components/PlanLock";
 
 const topicById = (id: string) => LEVELS.flatMap((level) => level.topics).find((topic) => topic.id === id);
 
@@ -38,7 +42,11 @@ function Lesson() {
     ? lessonSteps(injectFocus([...topic.words, ...selectPersonalItems(getPersonalItems(), 2)], focusWords(p), 2))
     : []);
   const [done, setDone] = useState<SessionResult | null>(null);
+  const plan = useQuery({ queryKey: ["my-plan"], queryFn: () => getMyPlan(), staleTime: 60000 });
   if (!topic) return <Shell><p>Tema não encontrado.</p></Shell>;
+  if (plan.isPending) return <Shell><p role="status" className="p-8 text-center text-muted-foreground">A verificar o teu plano…</p></Shell>;
+  const need = requiredPlan(id);
+  if (need !== "free" && !planAllows(plan.data ?? "free", id)) return <PlanLock need={need} title={`${topic.emoji} ${topicLabel(topic)}`} />;
   if (!topicUnlocked(p, id)) return <Shell><p>Este tema ainda está fechado.</p><Link to="/" className="text-primary underline">Voltar</Link></Shell>;
 
   const allWords = [...topic.words, ...getPersonalItems(), ...focusWords(p)];
