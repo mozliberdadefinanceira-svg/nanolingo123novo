@@ -399,7 +399,7 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
 
       {!fb && <AudioInstruction compact={compact} auto={false} text={lessonInstruction(s.type, s.word, loc, automatic).map((part) => part.text).join(" ")} onPlay={() => handsFree ? instruction() : speakSequence(lessonInstruction(s.type, s.word, loc))} />}
       <p className={compact ? "shrink-0 text-center text-[11px] font-bold uppercase tracking-wide text-muted-foreground" : "text-center text-sm font-bold uppercase tracking-wider text-muted-foreground"}>{prompt}</p>
-      <div className={compact ? "my-2 flex min-h-0 flex-col items-center gap-2 text-center" : "my-5 flex flex-col items-center gap-3 text-center"}>
+      <div className={compact ? "my-1.5 flex min-h-0 shrink-0 flex-col items-center gap-1.5 text-center" : "my-5 flex flex-col items-center gap-3 text-center"}>
         {s.type === "sayEn" && (
           <>
             <div className={compact ? "flex w-full items-stretch gap-2" : "contents"}>
@@ -474,11 +474,11 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
         </div>
       )}
 
-      <div className={compact ? "mt-auto flex shrink-0 flex-col items-center gap-1.5 pb-0" : `${handsFree ? "mt-4" : "mt-auto"} flex flex-col items-center gap-4 pb-4`}>
+      <div className={compact ? "mt-auto flex shrink-0 flex-col items-center gap-1 pb-0" : `${handsFree ? "mt-4" : "mt-auto"} flex flex-col items-center gap-4 pb-4`}>
         {handsFree && <div className={compact ? "flex w-full flex-wrap items-center justify-between gap-1 border-t border-border pt-1.5" : "flex w-full flex-wrap items-center justify-between gap-2 border-t border-border pt-3"}>
           <Button variant="ghost" size="sm" aria-pressed={automatic} className={compact ? "h-7 px-2 text-[11px]" : undefined} onClick={() => { setAutomatic(!automatic); setListening(false); }}><Mic className="h-4 w-4" />{automatic ? "Mãos-livres ligado" : "Ativar mãos-livres"}</Button>
           {audioProblem && <Button variant="secondary" size="sm" onClick={() => { unlockHandsFree(); instruction(); }}><Volume2 className="h-4 w-4" />Ativar áudio e tentar</Button>}
-          {audioProblem && <p role="alert" className="w-full text-sm text-muted-foreground">O áudio ou o microfone não arrancou. Toca para tentar de novo ou permite o microfone no navegador.</p>}
+          {audioProblem && <p role="alert" className={compact ? "w-full text-[11px] leading-tight text-muted-foreground" : "w-full text-sm text-muted-foreground"}>O áudio ou o microfone não arrancou. Toca para tentar de novo ou permite o microfone no navegador.</p>}
         </div>}
         <div className={handsFree ? "lesson-voice-stage" : "w-full"} data-compact={compact}>
         <Mentor crop={handsFree ? "full" : "avatar"} interactive={handsFree} listening={listening} emotion={mentorEmotion(fb?.ok ?? (miss !== null ? false : null), !tried.current.has(s.key) && !help, combo)} reactionSeed={s.key} />
@@ -493,7 +493,7 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
             </div>
           </div>
         ) : fb ? (
-          <div className={`w-full ${compact ? "rounded-2xl border p-3" : "rounded-3xl border-2 p-5"} ${fb.ok ? "border-success/30 bg-success/15" : "border-accent/30 bg-accent/15"}`}>
+          <div className={`w-full ${compact ? "rounded-2xl border p-2" : "rounded-3xl border-2 p-5"} ${fb.ok ? "border-success/30 bg-success/15" : "border-accent/30 bg-accent/15"}`}>
             <div className={compact ? "flex items-center gap-2" : "flex items-center gap-3"}>
               <span className={`grid ${compact ? "h-8 w-8" : "h-11 w-11"} shrink-0 place-items-center rounded-full ${fb.ok ? "bg-success text-primary-foreground" : "bg-accent text-accent-foreground"}`}>
                 {fb.ok ? <Check className={compact ? "h-5 w-5" : "h-6 w-6"} /> : <X className={compact ? "h-5 w-5" : "h-6 w-6"} />}
@@ -504,14 +504,14 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
               </div>
             </div>
             {fb.heard && (
-              <div className={compact ? "mt-2 rounded-xl bg-card/80 px-3 py-2 text-left" : "mt-4 rounded-2xl bg-card/80 px-4 py-3 text-left"}>
+              <div className={compact ? "mt-1 rounded-xl bg-card/80 px-3 py-1.5 text-left" : "mt-4 rounded-2xl bg-card/80 px-4 py-3 text-left"}>
                 <p className={compact ? "text-[10px] font-bold uppercase tracking-wide text-muted-foreground" : "text-xs font-bold uppercase tracking-wider text-muted-foreground"}>Você disse:</p>
                 <p className={compact ? "mt-0.5 font-display text-base font-bold" : "mt-0.5 font-display text-xl font-bold"}>“{fb.heard}”</p>
               </div>
             )}
-            {compact && (fb.heard || !fb.ok) && <details className="mt-2 text-left text-xs"><summary className="cursor-pointer font-semibold text-primary">Ver comparação e explicação</summary><div className="mt-2 max-h-32 space-y-2 overflow-y-auto">{fb.heard && !wantsPt && <VoiceMirror text={s.word.en} />}{!fb.ok && fb.heard && <PhoneticDiagnosis target={target} heard={fb.heard} english={!wantsPt} />}{!fb.ok && <WhyBox en={s.word.en} heard={wantsPt ? undefined : fb.heard} />}</div></details>}
+            {compact && (fb.heard || !fb.ok) && <details className="mt-1 text-left text-xs"><summary className="cursor-pointer font-semibold text-primary">Ver comparação e explicação</summary><div className="mt-2 max-h-32 space-y-2 overflow-y-auto">{fb.heard && !wantsPt && <VoiceMirror text={s.word.en} />}{!fb.ok && fb.heard && <PhoneticDiagnosis target={target} heard={fb.heard} english={!wantsPt} />}{!fb.ok && <WhyBox en={s.word.en} heard={wantsPt ? undefined : fb.heard} />}</div></details>}
             {!compact && fb.heard && !wantsPt && <VoiceMirror text={s.word.en} />}
-            {!wantsPt && !timer && <details className={compact ? "mt-2 text-xs" : "mt-3"} onToggle={(event) => setCapsuleOpen(event.currentTarget.open)}><summary className="cursor-pointer font-semibold text-primary">🎙️ Guardar a minha voz · antes e depois</summary>{capsuleOpen && <VoiceCapsule key={s.word.id} text={s.word.en} />}</details>}
+            {!wantsPt && !timer && <details className={compact ? "mt-1 text-xs" : "mt-3"} onToggle={(event) => setCapsuleOpen(event.currentTarget.open)}><summary className="cursor-pointer font-semibold text-primary">{compact ? "🎙️ Guardar a minha voz" : "🎙️ Guardar a minha voz · antes e depois"}</summary>{capsuleOpen && <VoiceCapsule key={s.word.id} text={s.word.en} />}</details>}
             {!compact && !fb.ok && fb.heard && <PhoneticDiagnosis target={target} heard={fb.heard} english={!wantsPt} />}
             {!compact && !fb.ok && <WhyBox en={s.word.en} heard={wantsPt ? undefined : fb.heard} />}
             {!fb.ok && (isTeaching ? <p className={compact ? "mt-2 text-left text-xs" : "mt-3 text-left text-sm"}>Resposta: <b>{target}</b></p> : (
@@ -520,7 +520,7 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
                 <p className={compact ? "font-display text-lg font-bold" : "font-display text-2xl font-bold"}>{target}</p>
               </div>
             ))}
-            <Button onClick={next} className={compact ? "mt-2 h-9 w-full whitespace-normal py-2 text-xs font-bold" : "mt-4 h-auto w-full whitespace-normal py-3 font-bold"}>
+            <Button onClick={next} className={compact ? "mt-1.5 h-9 w-full whitespace-normal py-2 text-xs font-bold" : "mt-4 h-auto w-full whitespace-normal py-3 font-bold"}>
               {!fb.ok && (isTeaching || automatic) ? "Tentar de novo" : fb.ok && s.type === "sayEn" ? "Agora o significado" : "Continuar"}<ArrowRight className="h-5 w-5" />
             </Button>
           </div>

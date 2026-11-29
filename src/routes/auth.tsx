@@ -120,10 +120,10 @@ function AuthPage() {
                 type="button"
                 aria-label={`Escolher ${k.name}`}
                 onClick={() => chooseCountry(k.code)}
-                className="group flex min-h-20 flex-col items-center justify-center rounded-xl border border-border bg-background px-2 py-2.5 text-center transition-all hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="group flex min-h-16 flex-col items-center justify-center rounded-xl border border-border bg-background px-2 py-1.5 text-center transition-all hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <span className="text-2xl transition-transform group-hover:scale-110" aria-hidden="true">{k.flag}</span>
-                <span className="mt-1 text-xs font-bold leading-tight">{k.name}</span>
+                <span className="text-xl transition-transform group-hover:scale-110" aria-hidden="true">{k.flag}</span>
+                <span className="mt-0.5 text-xs font-bold leading-tight">{k.name}</span>
                 <span className="mt-0.5 text-[11px] font-semibold text-muted-foreground">+{k.dial}</span>
               </button>
             ))}
@@ -178,13 +178,13 @@ function AuthPage() {
               <div className="space-y-1"><Label htmlFor="confirm" className="text-xs">Confirmar palavra-passe</Label><Input id="confirm" required type={showPw ? "text" : "password"} autoComplete="new-password" value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} className="h-9" />
                 {confirmPw && confirmPw !== password && <p className="text-[11px] font-semibold text-destructive">Ainda não são iguais.</p>}</div>
             )}
-            {error && <p role="alert" className="rounded-lg bg-destructive/10 px-2.5 py-2 text-xs font-semibold text-destructive">{error}</p>}
+            {error && <p role="alert" className="line-clamp-2 rounded-lg bg-destructive/10 px-2.5 py-1.5 text-[11px] font-semibold leading-tight text-destructive">{error}</p>}
             <Button type="submit" disabled={busy} className="h-10 w-full text-sm font-bold">{busy ? "Um momento…" : mode === "signup" ? "Criar conta" : "Entrar"}</Button>
           </form>
         </>
       )}
-      <CloudSyncNote />
-      <button type="button" onClick={switchMode} className="mt-3 h-8 text-center text-xs font-bold text-primary">
+      {!error && !(refCode && mode === "signup") && !(confirmPw && confirmPw !== password) && <CloudSyncNote />}
+      <button type="button" onClick={switchMode} className="mt-2 h-7 shrink-0 text-center text-xs font-bold text-primary">
         {mode === "signup" ? "Já tenho conta · Entrar" : "Ainda não tenho conta · Criar conta"}
       </button>
     </main>
