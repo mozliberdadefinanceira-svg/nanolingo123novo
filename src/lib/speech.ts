@@ -187,12 +187,16 @@ function queueSpeech(synth: SpeechSynthesis, audio: SpeechSynthesisUtterance, ru
 export const CANCEL_GAP_MS = 250;
 /** An utterance that has not started by now was dropped by the engine. */
 export const SPEECH_STALL_MS = 4000;
+let lastCancel = -Infinity;
+function hardCancel(synth: SpeechSynthesis) { synth.cancel(); lastCancel = Date.now(); }
 function afterCancel(synth: SpeechSynthesis, run: number, start: () => void) {
   const busy = synth.speaking || synth.pending;
-  // Idle engine: speak at once. A cancel() right before speak() is what drops it on Android.
-  if (!busy) { try { synth.resume(); } catch { /* ignore */ } start(); return; }
-  synth.cancel(); synth.resume();
-  setTimeout(() => { if (run === speechRun) start(); }, CANCEL_GAP_MS);
+  if (busy) hardCancel(synth);
+  try { synth.resume(); } catch { /* ignore */ }
+  // Any cancel() moments ago (here, or by a screen that just closed) would make Android drop this speech.
+  const wait = CANCEL_GAP_MS - (Date.now() - lastCancel);
+  if (wait <= 0) { start(); return; }
+  setTimeout(() => { if (run === speechRun) start(); }, wait);
 }
 
 export function speak(text: string, opts: { slow?: boolean; lang?: string } = {}) {
@@ -209,7 +213,7 @@ export function cancelSpeech() {
   newSpeechRun();
   // cancel() on an idle engine makes Android drop the next utterance: only stop real audio.
   const synth = typeof window !== "undefined" ? window.speechSynthesis : undefined;
-  if (synth && (synth.speaking || synth.pending || typeof synth.speaking !== "boolean")) synth.cancel();
+  if (synth && (synth.speaking || synth.pending || typeof synth.speaking !== "boolean")) hardCancel(synth);
 }
 
 /** Keep Portuguese instructions and English examples in order, without overlapping voices. */
@@ -224,7 +228,7 @@ export function speakSequence(parts: SpokenPart[], callbacks: { onEnd?: () => vo
     clearTimeout(watchdog);
     if (run !== speechRun) return;
     // One stuck part must not silence the whole turn: skip ahead once something was heard.
-    if (spokeAny) { synth.cancel(); setTimeout(() => next(current + 1), CANCEL_GAP_MS); return; }
+    if (spokeAny) { hardCancel(synth); setTimeout(() => next(current + 1), CANCEL_GAP_MS); return; }
     cancelSpeech(); callbacks.onError?.();
   };
   const next = (index: number, attempt = 0) => {
@@ -238,7 +242,7 @@ export function speakSequence(parts: SpokenPart[], callbacks: { onEnd?: () => vo
     const stalled = () => {
       if (run !== speechRun || started) return;
       if (attempt > 0) { fail(); return; }
-      synth.cancel(); synth.resume();
+      hardCancel(synth); synth.resume();
       setTimeout(() => next(index, attempt + 1), CANCEL_GAP_MS);
     };
     clearTimeout(watchdog);
@@ -289,7 +293,7 @@ export function speakGuided(text: string, opts: {
     timers.clear();
   };
 
-  if (!words.length) { synth.cancel(); finish(); return stop; }
+  if (!words.length) { hardCancel(synth); finish(); return stop; }
   // Queue immediately when idle; after interrupting audio, wait the moment Android needs.
   afterCancel(synth, run, () => start());
   return stop;

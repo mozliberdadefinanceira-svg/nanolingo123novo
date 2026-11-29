@@ -14,9 +14,12 @@ class FakeUtterance {
 }
 
 let spoken: FakeUtterance[];
+// Each test starts long after the previous test's cancel(), like a fresh screen.
+let clock = Date.now();
 
 beforeEach(() => {
-  vi.useFakeTimers();
+  clock += 3_600_000;
+  vi.useFakeTimers({ now: clock });
   spoken = [];
   vi.stubGlobal("SpeechSynthesisUtterance", FakeUtterance);
   vi.stubGlobal("speechSynthesis", {
@@ -85,6 +88,13 @@ describe("guided audio playback", () => {
     speakSequence([{ text: "hello", lang: "en-US" }]);
     expect(spoken.map((u) => u.text)).toEqual(["hello"]);
     expect(cancel).not.toHaveBeenCalled();
+  });
+  it("waits a moment when another screen cancelled speech just before", () => {
+    cancelSpeech();
+    speakSequence([{ text: "hello", lang: "en-US" }]);
+    expect(spoken).toHaveLength(0);
+    vi.advanceTimersByTime(CANCEL_GAP_MS);
+    expect(spoken.map((u) => u.text)).toEqual(["hello"]);
   });
   it("never blocks Portuguese speech when only an English voice is listed", () => {
     delayedVoices();

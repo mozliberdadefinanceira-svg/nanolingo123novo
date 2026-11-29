@@ -6,7 +6,7 @@ import { WhyBox } from "@/components/WhyBox";
 import { Shell } from "@/components/Shell";
 import { scenarioById, judgeTurn, dialogXp, type Reply } from "@/lib/dialogs";
 import { finishDialog, useProgress } from "@/lib/progress";
-import { recognitionSupported, speak, speakSequence, speechLang, tone, sfx } from "@/lib/speech";
+import { recognitionSupported, speak, speakSequence, speechLang, speechRevision, tone, sfx } from "@/lib/speech";
 import { useVoiceCapture } from "@/hooks/use-voice-capture";
 import { VoiceLive } from "@/components/VoiceLive";
 import { VoiceMirror } from "@/components/VoiceMirror";
@@ -63,15 +63,31 @@ function Dialog() {
   const handsFree = auto && mic && !typing;
   const relisten = () => setRound((r) => r + 1);
 
+  const [audioProblem, setAudioProblem] = useState(false);
+  /** Partner line, then the mic. A failed voice retries once by itself and never opens the mic into silence. */
+  const partnerSpeech = (retried = false): (() => void) => {
+    if (!turn) return () => {};
+    setAudioProblem(false);
+    const after = handsFree ? relisten : () => {};
+    let stopRetry = () => {};
+    const stop = speakSequence([{ text: "Ouve a outra pessoa em inglês.", lang: ptLang }, { text: turn.partner, lang: "en-US" }, { text: handsFree ? "Agora responde em inglês." : "Agora responde em inglês. Toca no microfone ou em Teclado. Se precisares, toca em Sugestões.", lang: ptLang }], {
+      onEnd: after,
+      onError: () => {
+        if (!handsFree) return;
+        if (retried) { setAudioProblem(true); return; }
+        const revision = speechRevision();
+        const timer = setTimeout(() => { if (speechRevision() === revision) stopRetry = partnerSpeech(true); }, 800);
+        stopRetry = () => clearTimeout(timer);
+      },
+    });
+    return () => { stop(); stopRetry(); };
+  };
   useEffect(() => { setMic(recognitionSupported()); setStarted(unlockIfActivated()); return subscribeUnlock(() => setStarted(true)); }, []);
   useEffect(() => {
     if (!turn || (handsFree && !started)) return undefined;
     silences.current = 0; misses.current = 0;
     setLog((l) => (l.at(-1)?.en === turn.partner && l.at(-1)?.who === "them" ? l : [...l, { who: "them", en: turn.partner, pt: turn.partnerPt }]));
-    const after = handsFree ? relisten : () => {};
-    if (guidanceVoiceOn(p) || handsFree) {
-      return speakSequence([{ text: "Ouve a outra pessoa em inglês.", lang: ptLang }, { text: turn.partner, lang: "en-US" }, { text: handsFree ? "Agora responde em inglês." : "Agora responde em inglês. Toca no microfone ou em Teclado. Se precisares, toca em Sugestões.", lang: ptLang }], { onEnd: after, onError: after });
-    }
+    if (guidanceVoiceOn(p) || handsFree) return partnerSpeech();
     speak(turn.partner);
     return undefined;
   }, [i, started]);
@@ -169,6 +185,10 @@ function Dialog() {
         <span className="text-sm font-semibold text-muted-foreground">{i + 1}/{s.turns.length}</span>
       </div>
       <Mentor key={i} emotion={fb ? "support" : i > 0 ? "success" : "ready"} message={fb ? "Sem pressa. Uma conversa aprende-se conversando." : "Estou contigo nesta conversa. A tua voz conta!"} />
+      {audioProblem && <div role="alert" className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground">
+        <span className="flex-1">O áudio não arrancou neste aparelho.</span>
+        <Button variant="secondary" size="sm" onClick={() => { unlockHandsFree(); partnerSpeech(true); }}><Volume2 className="h-4 w-4" />Ativar áudio e tentar</Button>
+      </div>}
       <AudioInstruction auto={false} text={help ? "Escolhe uma sugestão para ouvir devagar. Depois responde em inglês no microfone ou no teclado." : "Ouve a outra pessoa. Agora responde em inglês. Toca em Sugestões se precisares de uma frase para começar."} />
       <div className="flex flex-1 flex-col gap-3 pb-4">
         {log.map((l, k) => (
