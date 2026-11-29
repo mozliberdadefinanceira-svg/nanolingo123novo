@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startRecording, clearRecording } from "@/lib/mirror";
-import { acquireMicrophone } from "@/lib/microphone";
+import { acquireMicrophone, microphoneBusy } from "@/lib/microphone";
 
 beforeEach(() => {
   vi.stubGlobal("cancelAnimationFrame", vi.fn());
@@ -34,7 +34,7 @@ describe("capsule recorder microphone ownership", () => {
     });
     const recorder = startRecording();
     expect(await recorder.ready).toBe(true);
-    expect(acquireMicrophone()).toBeNull();
+    expect(microphoneBusy()).toBe(true);
     const saved = await recorder.stop();
     expect(saved.blob?.size).toBe(9);
     expect(saved.url).toBe("blob:test-take");

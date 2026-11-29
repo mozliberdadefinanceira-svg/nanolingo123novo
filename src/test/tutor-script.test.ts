@@ -16,3 +16,9 @@ describe("hands-free tutor script", () => {
   it("praises pronunciation after repeating", () => expect(praiseLine("sayEn")).toBe("Muito bem! Você pronunciou corretamente!"));
   it("waits calmly before reopening the mic after silence", () => expect(SILENCE_PAUSE).toBeGreaterThanOrEqual(1000));
 });
+describe("tutor speech stays short", () => {
+  it("teaches a new word in at most two utterances", () => {
+    expect(lessonInstruction("sayEn", word, "pt" as never, true).length).toBeLessThanOrEqual(2);
+    expect(lessonInstruction("sayPt", word, "pt" as never, true)).toHaveLength(1);
+  });
+});

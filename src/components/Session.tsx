@@ -124,7 +124,7 @@ export function MicButton({ lang, onResult, disabled, answer, practice, autoStar
       >
         <Mic className="h-11 w-11" />
       </button>
-      <span className="text-sm font-semibold text-muted-foreground">{on ? "Toca outra vez quando terminares" : "Toca no microfone e fala"}</span>
+      <span className="text-sm font-semibold text-muted-foreground">{on ? (voice.ready ? "🎙️ Ouvindo… fala agora" : "🎙️ A abrir o microfone…") : "Toca no microfone e fala"}</span>
       <VoiceLive on={on} ready={voice.ready} speaking={voice.speaking} interim={voice.interim} message={voice.message} error={voice.error} answer={answer} practice={practice} onKeyboard={() => { keyboardPreferred = true; setKb(true); }} />
       <button onClick={() => { keyboardPreferred = true; setKb(true); }} className="flex items-center gap-1 text-xs text-muted-foreground underline"><Keyboard className="h-3 w-3" />Usar teclado</button>
     </div>
@@ -171,7 +171,13 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
   const [started, setStarted] = useState(false);
   const silences = useRef(0);
   const autoMisses = useRef(0);
-  useEffect(() => { setStarted(isHandsFreeUnlocked()); return subscribeUnlock(() => setStarted(true)); }, []);
+  useEffect(() => {
+    // Opening the lesson with a tap already counts as the browser's audio permission: start talking at once.
+    const activated = typeof navigator !== "undefined" && !!(navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive;
+    if (activated && !isHandsFreeUnlocked()) unlockHandsFree();
+    setStarted(isHandsFreeUnlocked());
+    return subscribeUnlock(() => setStarted(true));
+  }, []);
   const gated = handsFree && automatic && !started;
   const s = queue[i];
   const nextRef = useRef<() => void>(() => {});

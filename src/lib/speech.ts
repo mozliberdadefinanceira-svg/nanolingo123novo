@@ -137,7 +137,11 @@ function utterance(text: string, synth: SpeechSynthesis, rate: number, lang = "e
 }
 
 /** Portuguese must never fall through to the device's default English voice. */
+/** Chrome garbage-collects unreferenced utterances and then never fires onend: keep them alive. */
+const liveUtterances = new Set<SpeechSynthesisUtterance>();
 function queueSpeech(synth: SpeechSynthesis, audio: SpeechSynthesisUtterance, run: number, failed?: () => void) {
+  liveUtterances.add(audio);
+  if (liveUtterances.size > 20) liveUtterances.delete(liveUtterances.values().next().value as SpeechSynthesisUtterance);
   const start = audio.onstart;
   const end = audio.onend;
   const error = audio.onerror;
@@ -151,6 +155,7 @@ function queueSpeech(synth: SpeechSynthesis, audio: SpeechSynthesisUtterance, ru
     // No listed voice is fine: most engines still speak from the language tag alone.
     if (voice) { audio.voice = voice; audio.lang = voice.lang.replace(/_/g, "-"); }
     if (portuguese) window.dispatchEvent(new CustomEvent("nanolingo:portuguese-voice", { detail: true }));
+    try { synth.resume(); } catch { /* ignore */ }
     synth.speak(audio);
     return true;
   };
@@ -207,8 +212,17 @@ export function speakSequence(parts: SpokenPart[], callbacks: { onEnd?: () => vo
   const synth = window.speechSynthesis;
   const run = newSpeechRun();
   let watchdog: ReturnType<typeof setTimeout> | undefined;
-  const fail = () => { clearTimeout(watchdog); if (run === speechRun) { cancelSpeech(); callbacks.onError?.(); } };
+  let spokeAny = false;
+  let current = 0;
+  const fail = () => {
+    clearTimeout(watchdog);
+    if (run !== speechRun) return;
+    // One stuck part must not silence the whole turn: skip ahead once something was heard.
+    if (spokeAny) { synth.cancel(); setTimeout(() => next(current + 1), 80); return; }
+    cancelSpeech(); callbacks.onError?.();
+  };
   const next = (index: number, attempt = 0) => {
+    current = index;
     if (run !== speechRun) return;
     const part = parts[index];
     if (!part) { clearTimeout(watchdog); callbacks.onEnd?.(); return; }
@@ -224,7 +238,7 @@ export function speakSequence(parts: SpokenPart[], callbacks: { onEnd?: () => vo
     clearTimeout(watchdog);
     watchdog = setTimeout(stalled, 6000);
     audio.onstart = () => { started = true; clearTimeout(watchdog); watchdog = setTimeout(fail, 60000); };
-    audio.onend = () => { started = true; next(index + 1); };
+    audio.onend = () => { started = true; spokeAny = true; clearTimeout(watchdog); next(index + 1); };
     queueSpeech(synth, audio, run, fail);
   };
   afterCancel(synth, run, () => next(0));
@@ -383,11 +397,8 @@ export function listen(lang: string, opts: ListenOpts = {}): { promise: Promise<
     opts.onError?.("offline");
     return { promise: Promise.resolve([]), stop: () => {} };
   }
-  const release = acquireMicrophone();
-  if (!release) {
-    opts.onError?.("audio-capture");
-    return { promise: Promise.resolve([]), stop: () => {} };
-  }
+  let preempted = () => {};
+  const release = acquireMicrophone(() => preempted());
   const mobile = isMobileDevice();
   rec.lang = lang;
   rec.continuous = !mobile;
@@ -401,6 +412,7 @@ export function listen(lang: string, opts: ListenOpts = {}): { promise: Promise<
   let lastErr: ListenError | null = null;
   const stop = () => { if (stopped) return; stopped = true; clearTimeout(silence); clearTimeout(cap); try { rec.stop(); } catch { /* already stopped */ } };
   const cap = setTimeout(stop, maxMs);
+  preempted = () => { stop(); try { rec.abort?.(); } catch { /* already ended */ } };
   const promise = new Promise<string[]>((resolve) => {
     let done = false;
     const finish = () => {

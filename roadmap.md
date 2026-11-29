@@ -66,3 +66,6 @@
 - [x] Guias falados nas telas principais com pausar/repetir.
 - [x] Convidar amigos: código, link, copiar/partilhar e lista de convidados (pontos pausados).
 - [x] Saudação do NanoLingo (balão + voz): primeiro acesso, regresso diário com progresso, regresso após dias ausente; pausar/fechar.
+
+- [x] Lesson audio plays automatically on entry (no tap to hear, speak or continue); fully hands-free word → meaning → mic → praise → next
+- [x] Fix stuck microphone (lease/busy) and mute speech (simpler tutor utterances)

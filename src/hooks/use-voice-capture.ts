@@ -19,6 +19,7 @@ export function useVoiceCapture() {
   const userStopped = useRef(false);
   const generation = useRef(0);
   const busy = useRef(false);
+  const busyToken = useRef<object | null>(null);
   /** Why the last capture ended empty: null when heard, "aborted" when cancelled. */
   const outcome = useRef<ListenError | "aborted" | null>(null);
   useEffect(() => () => { generation.current++; stopRef.current(); }, []);
@@ -33,8 +34,13 @@ export function useVoiceCapture() {
   }
 
   async function capture(lang: string): Promise<string[]> {
-    if (busy.current) { outcome.current = "aborted"; return []; }
-    busy.current = true;
+    // A tap always wins: abandon any leftover capture instead of ignoring the request.
+    if (busy.current) { generation.current++; try { stopRef.current(); } catch { /* ended */ } }
+    const token = {};
+    busyToken.current = token; busy.current = true;
+    try { return await captureRun(lang); } finally { if (busyToken.current === token) busy.current = false; }
+  }
+  async function captureRun(lang: string): Promise<string[]> {
     outcome.current = "aborted";
     const run = ++generation.current;
     const wasTalking = typeof window !== "undefined" && !!window.speechSynthesis?.speaking;
@@ -42,16 +48,15 @@ export function useVoiceCapture() {
     clearRecording();
     // Phones keep the audio channel busy briefly after speech synthesis; starting at once yields instant "no-speech".
     if (wasTalking) await new Promise((r) => setTimeout(r, 350));
-    if (run !== generation.current) { busy.current = false; return []; }
+    if (run !== generation.current) return [];
     userStopped.current = false;
     setOn(true); setInterim(""); setError(null); setSpeaking(false);
     let r = await once(lang);
-    if (run !== generation.current) { busy.current = false; return []; }
+    if (run !== generation.current) return [];
     const second = !r.heard.length && !userStopped.current ? fallbackLang(lang, r.err, r.seconds) : null;
     if (second) r = await once(second);
     // One silent retry for a transient failure, so a single glitch never reaches the learner.
     else if (!r.heard.length && !userStopped.current && (r.err === "other" || (r.err === "no-speech" && r.seconds < 5))) r = await once(lang);
-    busy.current = false;
     if (run !== generation.current) return [];
     setOn(false); setSpeaking(false); setReady(false);
     if (r.heard.length) { outcome.current = null; addSpoken(Math.min(30, r.seconds)); }

@@ -3,7 +3,7 @@
  * the voice mirror. Only ever runs when speech recognition is NOT listening — sharing the mic with
  * recognition makes phones report "no-speech".
  */
-import { acquireMicrophone } from "./microphone";
+import { acquireMicrophone, microphoneBusy } from "./microphone";
 let lastUrl: string | null = null;
 const subs = new Set<() => void>();
 export const lastRecording = () => lastUrl;
@@ -21,7 +21,8 @@ export type Recording = { ready: Promise<boolean>; stop: () => Promise<RecordedT
 
 export function startRecording(onLevel?: (level: number) => void): Recording {
   let started = Date.now();
-  const release = acquireMicrophone();
+  // Capsules never steal the mic from an exercise; an exercise may take it back from a capsule.
+  const release = microphoneBusy() ? null : acquireMicrophone(() => { try { recorder?.stop(); } catch { /* inactive */ } cleanup(); });
   let recorder: MediaRecorder | null = null;
   let stream: MediaStream | null = null;
   const chunks: Blob[] = [];
