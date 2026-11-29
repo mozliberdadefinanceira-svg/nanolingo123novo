@@ -6,6 +6,15 @@ const listeners = new Set<() => void>();
 export const AUTO_MIC_DELAY = 350;
 /** Silent turns before an exercise moves on (teaching steps re-teach instead). */
 export const MAX_SILENCES = 3;
+/** Calm pause after a silence prompt before the mic reopens, so it never flickers open/closed. */
+export const SILENCE_PAUSE = 1500;
+
+/** Spoken praise after a correct automatic turn: pronunciation for repeating, comprehension for meaning. */
+export function praiseLine(type: string): string {
+  if (type === "sayEn") return "Muito bem! Você pronunciou corretamente!";
+  if (type === "sayPt") return "Isso mesmo! Você entendeu o significado. Vamos à próxima!";
+  return "Muito bem! Certo.";
+}
 /** Wrong spoken tries before an exercise reveals the answer and moves on. */
 export const MAX_AUTO_MISSES = 2;
 

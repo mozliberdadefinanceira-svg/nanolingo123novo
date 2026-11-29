@@ -19,7 +19,7 @@ import { Mentor } from "@/components/Mentor";
 import { Button } from "@/components/ui/button";
 import { AudioInstruction } from "@/components/AudioInstruction";
 import { lessonInstruction, guidanceVoiceOn } from "@/lib/guidance";
-import { AUTO_MIC_DELAY, isHandsFreeUnlocked, subscribeUnlock, unlockHandsFree, silenceAction, shouldRevealAfterMiss } from "@/lib/handsfree";
+import { AUTO_MIC_DELAY, SILENCE_PAUSE, praiseLine, isHandsFreeUnlocked, subscribeUnlock, unlockHandsFree, silenceAction, shouldRevealAfterMiss } from "@/lib/handsfree";
 
 export type StepType = "sayEn" | "sayPt" | "listen" | "inverted";
 export type Step = { type: StepType; word: Word; key: number };
@@ -210,14 +210,17 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
       const go = () => nextRef.current();
       if (fb?.ok) {
         // Spoken praise, then the next step starts by itself.
-        return speakSequence([{ text: fb.heard && s.type !== "sayEn" && s.type !== "sayPt" ? "Muito bem! Certo." : "Muito bem!", lang: speechLang("pt", loc) }], { onEnd: go, onError: go });
+        return speakSequence([{ text: praiseLine(s.type), lang: speechLang("pt", loc) }], { onEnd: go, onError: go });
       }
       if (fb?.final) {
         // Out of automatic tries: say the answer and keep the flow moving.
         return speakSequence([{ text: "A resposta certa é:", lang: speechLang("pt", loc) }, { text: target, lang: speechLang(wantsPt ? "pt" : "en", loc) }, { text: "Vamos continuar.", lang: speechLang("pt", loc) }], { onEnd: go, onError: go });
       }
-      const retryParts = [{ text: "Houve uma pequena dificuldade aqui… vamos tentar de novo!", lang: speechLang("pt", loc) }, ...lessonInstruction(s.type, s.word, loc, true).filter((part) => !part.text.startsWith("Muito bem"))];
-      if (s.type === "sayPt") retryParts.push({ text: `Em português: ${ptOf(s.word, loc)}. Agora diz em português.`, lang: speechLang("pt", loc) });
+      const retryParts = s.type === "sayEn"
+        ? [{ text: "Quase! Ouve outra vez com calma:", lang: speechLang("pt", loc) }, { text: s.word.en, lang: "en-US" }, { text: "Agora repete em inglês:", lang: speechLang("pt", loc) }, { text: s.word.en, lang: "en-US" }]
+        : s.type === "sayPt"
+          ? [{ text: `Quase! ${s.word.en}`, lang: speechLang("pt", loc) }, { text: `significa: ${ptOf(s.word, loc)}. Diz em português: ${ptOf(s.word, loc)}.`, lang: speechLang("pt", loc) }]
+          : [{ text: "Houve uma pequena dificuldade aqui… vamos tentar de novo!", lang: speechLang("pt", loc) }, ...lessonInstruction(s.type, s.word, loc, true)];
       return speakSequence(guidanceVoiceOn(p) ? retryParts : [{ text: s.type === "sayEn" || s.type === "inverted" ? s.word.en : ptOf(s.word, loc), lang: speechLang(s.type === "sayEn" || s.type === "inverted" ? "en" : "pt", loc) }], { onEnd: () => { setFb(null); setMiss(null); setAutoStep(s.key); setAutoRequest((value) => value + 1); }, onError: audioFailed });
     }
     if (!guidanceVoiceOn(p)) return;
@@ -314,11 +317,13 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
     const action = silenceAction(silences.current, isTeaching, error);
     if (action === "manual") { setAudioProblem(true); return; }
     const pt = speechLang("pt", loc);
-    const relisten = () => { setAutoStep(s.key); setAutoRequest((value) => value + 1); };
+    const key = s.key;
+    // Wait calmly before reopening the mic so silence never makes it flicker open and closed.
+    const relisten = () => { setTimeout(() => { setAutoStep(key); setAutoRequest((value) => value + 1); }, SILENCE_PAUSE); };
     if (action === "advance") { silences.current = 0; return answer(false); }
     const say = action === "reteach"
-      ? [{ text: "Vamos ouvir outra vez com calma.", lang: pt }, { text: s.type === "sayPt" ? ptOf(s.word, loc) : s.word.en, lang: speechLang(s.type === "sayPt" ? "pt" : "en", loc) }, { text: "Agora é a tua vez.", lang: pt }]
-      : [{ text: silences.current === 1 ? "Não te ouvi. Fala de novo, estou a ouvir." : "Ainda não te ouvi. Fala um pouco mais alto.", lang: pt }];
+      ? [{ text: "Sem pressa. Vamos ouvir outra vez com calma.", lang: pt }, { text: s.type === "sayPt" ? ptOf(s.word, loc) : s.word.en, lang: speechLang(s.type === "sayPt" ? "pt" : "en", loc) }, { text: "Quando quiseres, é a tua vez.", lang: pt }]
+      : [{ text: silences.current === 1 ? "Estou a ouvir, com calma. Quando estiveres pronto, fala." : "Tudo bem, sem pressa. Fala um pouco mais alto quando quiseres.", lang: pt }];
     if (action === "reteach") silences.current = 0;
     speakSequence(say, { onEnd: relisten, onError: relisten });
   }

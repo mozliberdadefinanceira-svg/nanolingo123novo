@@ -66,7 +66,7 @@ describe("hands-free lesson turns", () => {
     render(<Session handsFree initial={[step("sayEn", word), step("sayPt", word)]} onFinish={finish} />);
     await time(250); await finishAudio(); await time(350);
     await act(async () => { microphones[0]?.reply("ki"); });
-    expect(audios[0]?.text).toBe("Muito bem!");
+    expect(audios[0]?.text).toBe("Muito bem! Você pronunciou corretamente!");
     await finishAudio(); await time(250);
     expect(microphones).toHaveLength(1);
     expect(audios[0]?.lang).toBe("pt-PT");
