@@ -1,5 +1,10 @@
 # NanoLingo — expansão da trilha
 
+## Comprovativos e acesso temporário
+- [x] Liberar o plano temporariamente após envio e tornar aprovação/rejeição atómicas e protegidas.
+- [x] Pedir motivo de rejeição, avisar o aluno e oferecer WhatsApp de suporte.
+- [x] Testar envio de ficheiro, Básico temporário e aprovado, upgrade Avançado temporário, rejeição para Grátis e aviso com conta temporária; 248 testes passam.
+
 ## Partilha de progresso no WhatsApp
 - [x] Adicionar mensagem com ofensiva, XP e convite pessoal nas comemorações, convites e Início.
 - [x] Testar o link e verificar a partilha com uma conta temporária autenticada em computador e celular; lição concluída com voz simulada.

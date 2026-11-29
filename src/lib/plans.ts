@@ -29,5 +29,12 @@ export const paymentRequestSchema = z.object({
   reference: z.string().trim().max(200).default(""), proofPath: z.string().trim().max(300).default(""),
 }).refine(r => methodsFor(r.country).includes(r.method), "Método inválido para o país.")
   .refine(r => r.reference.length > 0 || r.proofPath.length > 0, "Indica o número da transação ou anexa o comprovativo.");
-export const reviewSchema = z.object({ id: z.string().uuid(), approve: z.boolean() });
+export const REJECTION_REASONS = ["Comprovativo falso ou adulterado", "Comprovativo duplicado ou já utilizado", "Valor pago divergente do plano", "Dados do pagamento ou do titular divergentes", "Comprovativo ilegível ou incompleto"] as const;
+export const SUPPORT_WHATSAPP = "258841291074";
+export function paymentSupportLink(id: string, reason: string) {
+  const message = `Olá, suporte NanoLingo. O meu pagamento foi recusado pelo administrador. Pedido: ${id}. Motivo: ${reason}. Podem ajudar-me a resolver?`;
+  return `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(message)}`;
+}
+export const reviewSchema = z.object({ id: z.string().uuid(), approve: z.boolean(), reason: z.string().trim().max(1000).default("") })
+  .refine(r => r.approve || r.reason.length >= 3, "Escreve o motivo da rejeição.");
 export const setPlanSchema = z.object({ userId: z.string().uuid(), plan: z.enum(["free", "basic", "advanced"]) });

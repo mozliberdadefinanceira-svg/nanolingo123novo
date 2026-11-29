@@ -43,6 +43,13 @@
       "when": 1795968338276,
       "tag": "0005_student_plans_checkout",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795971256366,
+      "tag": "0006_temporary_payment_access_and_rejection",
+      "breakpoints": true
     }
   ]
 }

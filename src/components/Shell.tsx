@@ -3,6 +3,7 @@ import { Home, MessageCircle, Gamepad2, Package, Settings } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { FirstVisitGuide } from "@/components/FirstVisitGuide";
 import { AdminLink } from "@/components/AdminLink";
+import { PaymentNotice } from "@/components/PaymentNotice";
 
 export function Shell({ children, nav = true }: { children: ReactNode; nav?: boolean }) {
   const [missingVoice, setMissingVoice] = useState(false);
@@ -19,7 +20,7 @@ export function Shell({ children, nav = true }: { children: ReactNode; nav?: boo
       <main className="flex flex-1 flex-col px-5 pb-24 pt-6">
         {missingVoice && <p role="alert" className="mb-4 border-l-4 border-primary bg-secondary p-3 text-sm text-secondary-foreground">Não encontrei uma voz portuguesa neste aparelho. Nas definições de voz do aparelho, ativa português (Portugal ou Brasil) e depois toca em Ouvir novamente. Podes continuar com as mensagens na tela.</p>}
         {nav && <AdminLink />}
-        <FirstVisitGuide />{children}
+        <FirstVisitGuide /><PaymentNotice />{children}
       </main>
       {nav && (
         <nav className="fixed inset-x-0 bottom-0 mx-auto flex max-w-md justify-around border-t border-border bg-card/95 py-3 backdrop-blur">
