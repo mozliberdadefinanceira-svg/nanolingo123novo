@@ -19,6 +19,8 @@ export function useVoiceCapture() {
   const userStopped = useRef(false);
   const generation = useRef(0);
   const busy = useRef(false);
+  /** Why the last capture ended empty: null when heard, "aborted" when cancelled. */
+  const outcome = useRef<ListenError | "aborted" | null>(null);
   useEffect(() => () => { generation.current++; stopRef.current(); }, []);
 
   async function once(lang: string) {
@@ -31,8 +33,9 @@ export function useVoiceCapture() {
   }
 
   async function capture(lang: string): Promise<string[]> {
-    if (busy.current) return [];
+    if (busy.current) { outcome.current = "aborted"; return []; }
     busy.current = true;
+    outcome.current = "aborted";
     const run = ++generation.current;
     const wasTalking = typeof window !== "undefined" && !!window.speechSynthesis?.speaking;
     cancelSpeech();
@@ -51,10 +54,11 @@ export function useVoiceCapture() {
     busy.current = false;
     if (run !== generation.current) return [];
     setOn(false); setSpeaking(false); setReady(false);
-    if (r.heard.length) addSpoken(Math.min(30, r.seconds));
-    else setError(r.err ?? "no-speech");
+    if (r.heard.length) { outcome.current = null; addSpoken(Math.min(30, r.seconds)); }
+    else if (userStopped.current) outcome.current = "aborted";
+    else { outcome.current = r.err ?? "no-speech"; setError(r.err ?? "no-speech"); }
     return r.heard;
   }
   const abort = () => { generation.current++; stopRef.current(); setOn(false); setReady(false); setSpeaking(false); };
-  return { on, ready, interim, speaking, error, message: error ? LISTEN_MESSAGES[error] : null, capture, stop: () => stopRef.current(), abort, clear: () => setError(null) };
+  return { on, ready, interim, speaking, error, message: error ? LISTEN_MESSAGES[error] : null, capture, lastOutcome: () => outcome.current, stop: () => stopRef.current(), abort, clear: () => setError(null) };
 }

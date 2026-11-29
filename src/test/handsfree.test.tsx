@@ -4,6 +4,7 @@ import { Session, step } from "@/components/Session";
 import { DEFAULT, update } from "@/lib/progress";
 import { cancelSpeech, speakSequence } from "@/lib/speech";
 import type { ReactNode } from "react";
+import { unlockHandsFree } from "@/lib/handsfree";
 vi.mock("@tanstack/react-router", () => ({ Link: ({ children }: { children: ReactNode }) => <a>{children}</a> }));
 
 class Audio {
@@ -41,6 +42,7 @@ async function finishAudio() {
   audios.length = 0;
 }
 beforeEach(() => {
+  unlockHandsFree();
   vi.useFakeTimers(); audios.length = 0; microphones.length = 0;
   update(() => ({ ...DEFAULT, locale: "mz" }));
   vi.stubGlobal("SpeechSynthesisUtterance", Audio);
@@ -64,13 +66,14 @@ describe("hands-free lesson turns", () => {
     render(<Session handsFree initial={[step("sayEn", word), step("sayPt", word)]} onFinish={finish} />);
     await time(250); await finishAudio(); await time(350);
     await act(async () => { microphones[0]?.reply("ki"); });
-    await time(850); await time(250);
+    expect(audios[0]?.text).toBe("Muito bem!");
+    await finishAudio(); await time(250);
     expect(microphones).toHaveLength(1);
     expect(audios[0]?.lang).toBe("pt-PT");
     await finishAudio(); await time(350);
     expect(microphones[1]?.lang).toBe("pt-PT");
     await act(async () => { microphones[1]?.reply("chave"); });
-    await time(850);
+    await finishAudio();
     expect(finish).toHaveBeenCalledExactlyOnceWith({ correct: 2, total: 2, wrongIds: [], struggledIds: [] });
   });
   it("retries an unrelated response on the same word, with no failure XP", async () => {
@@ -83,8 +86,17 @@ describe("hands-free lesson turns", () => {
     await finishAudio(); await time(350);
     expect(microphones[1]?.lang).toBe("en-US");
     await act(async () => { microphones[1]?.reply("kee"); });
-    await time(850);
+    await finishAudio();
     expect(finish).toHaveBeenCalledWith(expect.objectContaining({ correct: 1, total: 1, struggledIds: [word.id] }));
+  });
+  it("listens again after silence instead of switching to manual", async () => {
+    render(<Session handsFree initial={[step("listen", word)]} onFinish={() => {}} />);
+    await time(250); await finishAudio(); await time(350);
+    await act(async () => { const mic = microphones[0]; mic?.onerror({ error: "no-speech" }); mic?.onend(); });
+    await time(6000);
+    await finishAudio(); await time(350);
+    expect(microphones.length).toBeGreaterThan(1);
+    expect(screen.queryByLabelText("Resposta escrita")).toBeNull();
   });
   it("does not loop on denied permission and keeps manual retry available", async () => {
     render(<Session handsFree initial={[step("sayEn", word)]} onFinish={() => {}} />);

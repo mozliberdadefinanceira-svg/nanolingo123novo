@@ -27,7 +27,7 @@ describe("guided spoken lesson", () => {
   ] as const)("accepts short personal answers in %s / %s", (id, type, heard) => {
     const item = DEFAULT_PERSONAL_ITEMS.find((value) => value.id === id);
     if (!item) throw new Error(`Missing item ${id}`);
-    render(<Session initial={[step(type, item)]} onFinish={() => {}} />);
+    render(<Session handsFree={false} initial={[step(type, item)]} onFinish={() => {}} />);
     fireEvent.change(screen.getByLabelText("Resposta escrita"), { target: { value: heard } });
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
     expect(JSON.parse(localStorage.getItem(accountKey("nanolingo:v1")) ?? "{}").words[id].correct).toBeGreaterThan(0);
@@ -42,7 +42,7 @@ describe("guided spoken lesson", () => {
   });
 
   it("confirms what was said in English before asking for the spoken Portuguese meaning", () => {
-    render(<Session initial={[step("sayEn", word), step("sayPt", word)]} onFinish={() => {}} />);
+    render(<Session handsFree={false} initial={[step("sayEn", word), step("sayPt", word)]} onFinish={() => {}} />);
 
     expect(screen.getAllByText("Hello").length).toBeGreaterThan(0);
     expect(screen.getByText("Olá")).toBeInTheDocument();
@@ -66,7 +66,7 @@ describe("guided spoken lesson", () => {
   });
 
   it("shows a bright language cue beside the response control", () => {
-    render(<Session initial={[step("sayEn", word)]} onFinish={() => {}} />);
+    render(<Session handsFree={false} initial={[step("sayEn", word)]} onFinish={() => {}} />);
 
     expect(screen.getByRole("status")).toHaveTextContent("Fale em Inglês");
     expect(screen.getByRole("status")).toHaveTextContent("🇺🇸");
@@ -75,7 +75,7 @@ describe("guided spoken lesson", () => {
   });
 
   it("keeps a teaching mistake on the same word without recording a failure", () => {
-    render(<Session initial={[step("sayEn", word), step("sayPt", word)]} onFinish={() => {}} />);
+    render(<Session handsFree={false} initial={[step("sayEn", word), step("sayPt", word)]} onFinish={() => {}} />);
 
     fireEvent.change(screen.getByLabelText("Resposta escrita"), { target: { value: "Goodbye" } });
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
@@ -90,7 +90,7 @@ describe("guided spoken lesson", () => {
   });
 
   it("records a test mistake and advances only when the learner continues", () => {
-    render(<Session initial={[step("listen", word), step("inverted", word)]} onFinish={() => {}} />);
+    render(<Session handsFree={false} initial={[step("listen", word), step("inverted", word)]} onFinish={() => {}} />);
 
     fireEvent.change(screen.getByLabelText("Resposta escrita"), { target: { value: "Boa noite" } });
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
@@ -110,7 +110,7 @@ describe("guided spoken lesson", () => {
   });
 
   it("counts a nearly identical attempt as correct without a confirmation round", () => {
-    render(<Session initial={[step("inverted", word)]} onFinish={() => {}} />);
+    render(<Session handsFree={false} initial={[step("inverted", word)]} onFinish={() => {}} />);
     fireEvent.change(screen.getByLabelText("Resposta escrita"), { target: { value: "Hellong" } });
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
     expect(screen.queryByText("Você tentava dizer qual destas?")).not.toBeInTheDocument();
@@ -118,7 +118,7 @@ describe("guided spoken lesson", () => {
   });
 
   it("treats an unrelated answer as a miss without offering options", () => {
-    render(<Session initial={[step("inverted", word)]} onFinish={() => {}} />);
+    render(<Session handsFree={false} initial={[step("inverted", word)]} onFinish={() => {}} />);
     fireEvent.change(screen.getByLabelText("Resposta escrita"), { target: { value: "Good morning" } });
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
     expect(screen.queryByText("Você tentava dizer qual destas?")).not.toBeInTheDocument();
@@ -127,7 +127,7 @@ describe("guided spoken lesson", () => {
 
   it("marks a word for confirmation even when the second try is correct", () => {
     const onFinish = vi.fn();
-    render(<Session initial={[step("inverted", word)]} onFinish={onFinish} />);
+    render(<Session handsFree={false} initial={[step("inverted", word)]} onFinish={onFinish} />);
     fireEvent.change(screen.getByLabelText("Resposta escrita"), { target: { value: "Good morning" } });
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
     fireEvent.change(screen.getByLabelText("Resposta escrita"), { target: { value: "Hello" } });
@@ -156,10 +156,10 @@ describe("Portuguese meaning audio", () => {
     vi.useFakeTimers();
     update(() => ({ ...DEFAULT, guidesSeen: ["page:/licao/class", "page:/missao"] }));
     const sequence = vi.spyOn(speech, "speakSequence").mockReturnValue(() => {});
-    const first = render(<Session initial={[step("sayEn", word)]} onFinish={() => {}} />);
+    const first = render(<Session handsFree={false} initial={[step("sayEn", word)]} onFinish={() => {}} />);
     vi.advanceTimersByTime(250);
     first.unmount();
-    render(<Session initial={[step("sayEn", word)]} onFinish={() => {}} />);
+    render(<Session handsFree={false} initial={[step("sayEn", word)]} onFinish={() => {}} />);
     vi.advanceTimersByTime(250);
     expect(sequence).toHaveBeenCalledTimes(2);
     expect(sequence).toHaveBeenLastCalledWith(expect.arrayContaining([{ text: "Hello", lang: "en-US" }]));
@@ -174,7 +174,7 @@ describe("Portuguese meaning audio", () => {
     const speak = vi.spyOn(speech, "speak").mockImplementation(() => {});
     const sequence = vi.spyOn(speech, "speakSequence").mockReturnValue(() => {});
     const phone: Word = { id: "test-phone", en: "Cell phone", pt: "Telemóvel", br: "Celular" };
-    render(<Session initial={[step("sayEn", phone), step("sayPt", phone)]} onFinish={() => {}} />);
+    render(<Session handsFree={false} initial={[step("sayEn", phone), step("sayPt", phone)]} onFinish={() => {}} />);
     vi.advanceTimersByTime(250);
     expect(sequence).toHaveBeenLastCalledWith(expect.arrayContaining([{ text: "Cell phone", lang: "en-US" }]));
 
@@ -195,7 +195,7 @@ describe("Portuguese meaning audio", () => {
   it("cancels pending English audio when moving quickly to sayPt", () => {
     vi.useFakeTimers();
     const speak = vi.spyOn(speech, "speak").mockImplementation(() => {});
-    render(<Session initial={[step("sayEn", word), step("sayPt", word)]} onFinish={() => {}} />);
+    render(<Session handsFree={false} initial={[step("sayEn", word), step("sayPt", word)]} onFinish={() => {}} />);
     fireEvent.change(screen.getByLabelText("Resposta escrita"), { target: { value: "Hello" } });
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
     fireEvent.click(screen.getByRole("button", { name: "Agora o significado" }));

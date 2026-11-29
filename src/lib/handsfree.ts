@@ -1,0 +1,38 @@
+/** Hands-free practice: one tap unlocks audio + mic for the whole visit, then turns run by themselves. */
+let unlocked = false;
+const listeners = new Set<() => void>();
+
+/** Pause after speech ends before the mic opens — phones keep the audio channel busy briefly. */
+export const AUTO_MIC_DELAY = 350;
+/** Silent turns before an exercise moves on (teaching steps re-teach instead). */
+export const MAX_SILENCES = 3;
+/** Wrong spoken tries before an exercise reveals the answer and moves on. */
+export const MAX_AUTO_MISSES = 2;
+
+export const isHandsFreeUnlocked = () => unlocked;
+export function subscribeUnlock(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; }
+
+/** Must run inside the learner's tap so mobile browsers allow later automatic speech. */
+export function unlockHandsFree() {
+  unlocked = true;
+  try {
+    const synth = typeof window !== "undefined" ? window.speechSynthesis : undefined;
+    if (synth && typeof SpeechSynthesisUtterance !== "undefined") {
+      const u = new SpeechSynthesisUtterance(" ");
+      u.volume = 0;
+      synth.speak(u);
+    }
+  } catch { /* audio unlock is best effort */ }
+  listeners.forEach((fn) => fn());
+}
+
+export type SilenceAction = "retry" | "reteach" | "advance" | "manual";
+/** What an automatic turn does after hearing nothing. Denied mic is the only case that needs the learner's hands. */
+export function silenceAction(silences: number, teaching: boolean, error?: string | null): SilenceAction {
+  if (error === "not-allowed" || error === "unsupported") return "manual";
+  if (silences < MAX_SILENCES) return "retry";
+  return teaching ? "reteach" : "advance";
+}
+
+/** Whether a wrong automatic try should reveal the answer and move on. */
+export const shouldRevealAfterMiss = (misses: number, teaching: boolean) => !teaching && misses >= MAX_AUTO_MISSES;

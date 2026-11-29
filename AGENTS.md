@@ -55,3 +55,5 @@ use the editor.
 - Lesson hands-free turns open recognition only after a cancellable TTS sequence finishes or fails (a silent device must not stall the lesson); mic failures retain manual controls rather than restarting denied permissions.
 - TTS must survive Android quirks: wait briefly after cancel(), re-speak an utterance that never starts, and speak Portuguese by language tag when getVoices() is empty.
 - Animate full-body mascot parts from clipped official artwork in ArticulatedMascot; preserve its identity and use native speech events for mouth activity.
+
+- Session and dialogs are hands-free by default: one tap (`unlockHandsFree`) unlocks audio per visit, then speech → `AUTO_MIC_DELAY` → auto capture → spoken feedback → auto advance; silence/miss policy lives in `src/lib/handsfree.ts`, and only a denied mic falls back to manual controls, so the flow never stalls on transient failures.
