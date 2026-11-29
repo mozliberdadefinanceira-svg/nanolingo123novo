@@ -1,0 +1,28 @@
+import { describe, expect, it } from "vitest";
+import { accessChangeSchema, enteredToday, filterStudents, requireAdminRole, studentClass, studentSummary, type Student } from "@/lib/admin";
+import { LEVELS } from "@/lib/content";
+const now = new Date("2026-11-28T12:00:00Z"), zone = "Africa/Maputo";
+const base: Student = { id: "e7831753-11cf-470f-8d17-e1ee79666610", name: "João", contact: "+258841234567", country: "MZ", createdAt: "2026-11-26T12:00:00Z", lastAccessAt: "2026-11-28T09:00:00Z", lastPracticeDay: "2026-11-27", fullAccess: false, progress: { examsPassed: [], topicsDone: [] } };
+const other: Student = { ...base, id: "2ef7cb0b-f43b-4dc0-a173-9122f906f9c1", name: "Ana", contact: "ana@example.com", country: "BR", lastAccessAt: "2026-11-27T12:00:00Z", fullAccess: true, progress: { examsPassed: [1], topicsDone: LEVELS.find(l => l.n === 1)?.topics.map(t => t.id) ?? [] } };
+const filters = { q: "", country: "", classe: "", status: "" };
+describe("administration rules", () => {
+  it("counts all registered students", () => expect(studentSummary([base, other], now, zone).total).toBe(2));
+  it("counts only actual visits today, not yesterday's practice", () => expect(studentSummary([base, other], now, zone).active).toBe(1));
+  it("groups countries with their counts", () => expect(studentSummary([base, other], now, zone).countries).toEqual({ MZ: 1, BR: 1 }));
+  it("separates granted and free access", () => expect(studentSummary([base, other], now, zone)).toMatchObject({ full: 1, free: 1 }));
+  it("starts in Classe 1 and advances to Classe 2 after the first exam", () => { expect(studentClass(base.progress)).toBe(1); expect(studentClass(other.progress)).toBe(2); });
+  it("uses the admin's calendar day at midnight", () => { expect(enteredToday({ ...base, lastAccessAt: "2026-11-27T22:30:00Z" }, now, zone)).toBe(true); expect(enteredToday({ ...base, lastAccessAt: "2026-11-27T21:30:00Z" }, now, zone)).toBe(false); });
+  it("does not mark a never-visited student as active", () => expect(enteredToday({ ...base, lastAccessAt: null }, now, zone)).toBe(false));
+  it("searches names without accent restrictions", () => expect(filterStudents([base, other], { ...filters, q: "joao" }, now, zone).map(s => s.name)).toEqual(["João"]));
+  it("searches formatted phone numbers", () => expect(filterStudents([base, other], { ...filters, q: "84 123 4567" }, now, zone).map(s => s.name)).toEqual(["João"]));
+  it("searches email", () => expect(filterStudents([base, other], { ...filters, q: "ana@" }, now, zone).map(s => s.name)).toEqual(["Ana"]));
+  it("filters countries", () => expect(filterStudents([base, other], { ...filters, country: "BR" }, now, zone).map(s => s.name)).toEqual(["Ana"]));
+  it("filters Classes", () => expect(filterStudents([base, other], { ...filters, classe: "2" }, now, zone).map(s => s.name)).toEqual(["Ana"]));
+  it("filters today's status", () => expect(filterStudents([base, other], { ...filters, status: "today" }, now, zone).map(s => s.name)).toEqual(["João"]));
+  it("combines all filters", () => expect(filterStudents([base, other], { q: "Ana", country: "BR", classe: "2", status: "away" }, now, zone).map(s => s.name)).toEqual(["Ana"]));
+  it("denies non-admins even when signed in", () => expect(() => requireAdminRole(false, false)).toThrow());
+  it("fails closed when role verification fails", () => expect(() => requireAdminRole(true, true)).toThrow());
+  it("permits a verified admin", () => expect(() => requireAdminRole(true, false)).not.toThrow());
+  it("requires boolean access status and a real user UUID", () => { expect(accessChangeSchema.safeParse({ userId: base.id, fullAccess: true }).success).toBe(true); expect(accessChangeSchema.safeParse({ userId: base.id, fullAccess: "true" }).success).toBe(false); expect(accessChangeSchema.safeParse({ userId: "not-a-user", fullAccess: true }).success).toBe(false); });
+  it("granting access only marks the panel, leaving the student's Classe unchanged", () => { expect(studentClass({ ...base, fullAccess: true }.progress)).toBe(1); expect(studentClass(base.progress)).toBe(1); });
+});

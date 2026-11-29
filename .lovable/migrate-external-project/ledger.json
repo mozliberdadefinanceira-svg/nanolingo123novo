@@ -1,0 +1,8 @@
+[
+{"capability":"code, routes, voice logic, visuals","source":"zip","outcome":"migrate","status":"verified","next_action":null},
+{"capability":"schema + SQL functions","source":"drizzle/migrations","outcome":"migrate","status":"verified","next_action":null},
+{"capability":"records (progress, access)","source":"old Cloud db","outcome":"migrate","status":"pending","next_action":"user exports"},
+{"capability":"auth identities","source":"old Cloud auth","outcome":"migrate","status":"pending","next_action":"user list export; students re-register"},
+{"capability":"admin role mozliberdadefinanceira@gmail.com","source":"roadmap","outcome":"migrate","status":"pending","next_action":"assign after account is created"},
+{"capability":"mascot images","source":"old project assets","outcome":"migrate","status":"pending","next_action":"user uploads images"}
+]

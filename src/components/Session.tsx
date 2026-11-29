@@ -1,0 +1,485 @@
+import { WhyBox } from "@/components/WhyBox";
+import { PhoneticDiagnosis } from "@/components/PhoneticDiagnosis";
+import { useEffect, useRef, useState } from "react";
+import { Mic, Volume2, Snail, HelpCircle, Check, X, Keyboard, ArrowRight, Star } from "lucide-react";
+import { type Word, ptOf, ptAnswers, enAnswers, helpOptions, shuffle, ALL_WORDS } from "@/lib/content";
+import { speak, speakSequence, speechRevision, subscribeSpeech, isSpeechActive, matchKind, recognitionSupported, speechLang, tone, sfx } from "@/lib/speech";
+import { useVoiceCapture } from "@/hooks/use-voice-capture";
+import { VoiceLive } from "@/components/VoiceLive";
+import { VoiceMirror } from "@/components/VoiceMirror";
+import { VoiceCapsule } from "@/components/VoiceCapsule";
+import { mentorEmotion, reactionLine } from "@/lib/mentor-reactions";
+import { OfflinePractice, type PracticeTarget } from "@/components/OfflinePractice";
+import { almost, comboMilestone } from "@/lib/warmth";
+import { streakFeedback } from "@/lib/celebration";
+import { useProgress, addSpoken, recordAnswer, statusOf, isFocused, toggleFocus } from "@/lib/progress";
+import { PronunciationGuide } from "@/components/PronunciationGuide";
+import { WordVisual } from "@/components/WordVisual";
+import { Mentor } from "@/components/Mentor";
+import { Button } from "@/components/ui/button";
+import { AudioInstruction } from "@/components/AudioInstruction";
+import { lessonInstruction, guidanceVoiceOn } from "@/lib/guidance";
+
+export type StepType = "sayEn" | "sayPt" | "listen" | "inverted";
+export type Step = { type: StepType; word: Word; key: number };
+let k = 0;
+let keyboardPreferred = false;
+export const step = (type: StepType, word: Word): Step => ({ type, word, key: k++ });
+
+export function lessonSteps(words: Word[]): Step[] {
+  const guided = words.flatMap((w) => [step("sayEn", w), step("sayPt", w)]);
+  const ex = shuffle(words.flatMap((w) => [step("listen", w), step("inverted", w)]));
+  return [...guided, ...ex];
+}
+export const drillSteps = (words: Word[]) => shuffle(words.flatMap((w) => [step("listen", w), step("inverted", w)]));
+
+function LanguageCue({ lang }: { lang: string }) {
+  const english = lang.toLowerCase().startsWith("en");
+  const flag = english ? "🇺🇸" : lang === "pt-BR" ? "🇧🇷" : "🇲🇿";
+  return (
+    <div role="status" className="flex items-center gap-2 rounded-2xl border-2 border-accent bg-accent px-5 py-2.5 text-accent-foreground shadow-[var(--shadow-pop)]">
+      <span className="text-2xl" aria-hidden="true">{flag}</span>
+      <span className="font-display text-xl font-extrabold uppercase tracking-wide">{english ? "Fale em Inglês" : "Fale em Português"}</span>
+      <Mic className="h-5 w-5" aria-hidden="true" />
+    </div>
+  );
+}
+
+/** practice: what to say, so the offline recorder can take over when recognition can't run here. */
+export function MicButton({ lang, onResult, disabled, answer, practice, autoStart = 0, onListening }: { autoStart?: number; onListening?: (value: boolean) => void; lang: string; onResult: (alts: string[]) => void; disabled?: boolean; answer?: string | undefined; practice?: PracticeTarget | undefined }) {
+  const voice = useVoiceCapture();
+  const on = voice.on;
+  const [typed, setTyped] = useState("");
+  const [kb, setKb] = useState(false);
+  const [supported, setSupported] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    setSupported(recognitionSupported());
+    setKb(keyboardPreferred);
+    setOffline(navigator.onLine === false);
+    setReady(true);
+    const sync = () => setOffline(navigator.onLine === false);
+    window.addEventListener("online", sync); window.addEventListener("offline", sync);
+    return () => { window.removeEventListener("online", sync); window.removeEventListener("offline", sync); };
+  }, []);
+  const resultRef = useRef(onResult);
+  resultRef.current = onResult;
+  const captureRef = useRef(voice.capture);
+  captureRef.current = voice.capture;
+  const startedRequest = useRef(0);
+  useEffect(() => { onListening?.(on && voice.ready); }, [on, voice.ready, onListening]);
+  useEffect(() => { const unsubscribe = subscribeSpeech(() => { if (isSpeechActive()) voice.abort(); }); return () => { unsubscribe(); onListening?.(false); }; }, []);
+  useEffect(() => {
+    if (!autoStart || startedRequest.current === autoStart || !ready || kb || disabled || offline || !supported) return;
+    startedRequest.current = autoStart;
+    let active = true;
+    const delay = setTimeout(async () => {
+      const result = await captureRef.current(lang);
+      if (active && result.length) resultRef.current(result);
+    }, 350);
+    return () => { active = false; clearTimeout(delay); voice.abort(); };
+  }, [autoStart, ready, kb, disabled, offline, supported, lang]);
+  if (!ready)
+    return <div className="flex flex-col items-center gap-3"><LanguageCue lang={lang} /><p className="rounded-2xl bg-muted px-5 py-3 text-sm font-semibold text-muted-foreground">A preparar o microfone…</p></div>;
+  if (practice && !kb && !disabled && (!supported || offline))
+    return (
+      <div className="flex w-full max-w-sm flex-col items-center gap-3">
+        <LanguageCue lang={lang} />
+        <p className="text-center text-sm font-semibold text-muted-foreground">{offline ? "📴 Sem internet — a prática de voz continua offline." : "Este navegador não reconhece voz — pratica com a gravação."}</p>
+        <OfflinePractice {...practice} />
+        <button onClick={() => { keyboardPreferred = true; setKb(true); }} className="flex items-center gap-1 text-xs text-muted-foreground underline"><Keyboard className="h-3 w-3" />Usar teclado</button>
+      </div>
+    );
+  if (!supported || kb)
+    return (
+      <div className="flex w-full flex-col items-center gap-3">
+        <LanguageCue lang={lang} />
+        <form className="flex w-full max-w-sm gap-2" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) { onResult([typed.trim()]); setTyped(""); } }}>
+          <input autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Escreve o que dirias…" aria-label="Resposta escrita"
+            className="min-w-0 flex-1 rounded-2xl border-2 border-border bg-card px-4 py-3 text-lg outline-none focus:border-primary" />
+          <button disabled={disabled} className="rounded-2xl bg-primary px-5 font-bold text-primary-foreground disabled:opacity-40">OK</button>
+        </form>
+      </div>
+    );
+  return (
+    <div className="flex flex-col items-center gap-3">
+      <LanguageCue lang={lang} />
+      <button
+        disabled={disabled}
+        onClick={async () => {
+          if (on) return voice.stop();
+          const r = await voice.capture(lang);
+          if (r.length) onResult(r);
+        }}
+        className={`grid h-24 w-24 place-items-center rounded-full text-primary-foreground shadow-[var(--shadow-pop)] transition active:scale-95 disabled:opacity-40 ${on ? "animate-pulse bg-accent" : "bg-primary"}`}
+        aria-label="Falar"
+      >
+        <Mic className="h-11 w-11" />
+      </button>
+      <span className="text-sm font-semibold text-muted-foreground">{on ? "Toca outra vez quando terminares" : "Toca no microfone e fala"}</span>
+      <VoiceLive on={on} ready={voice.ready} speaking={voice.speaking} interim={voice.interim} message={voice.message} error={voice.error} answer={answer} practice={practice} onKeyboard={() => { keyboardPreferred = true; setKb(true); }} />
+      <button onClick={() => { keyboardPreferred = true; setKb(true); }} className="flex items-center gap-1 text-xs text-muted-foreground underline"><Keyboard className="h-3 w-3" />Usar teclado</button>
+    </div>
+  );
+}
+
+function AudioBtns({ text, lang }: { text: string; lang: string }) {
+  return (
+    <div className="flex justify-center gap-3">
+      <Button variant="secondary" onClick={() => speak(text, { lang })} className="rounded-2xl font-semibold"><Volume2 className="h-5 w-5" />Ouvir</Button>
+      <Button variant="secondary" onClick={() => speak(text, { slow: true, lang })} className="rounded-2xl font-semibold"><Snail className="h-5 w-5" />Lento</Button>
+    </div>
+  );
+}
+
+export type SessionResult = { wrongIds: string[]; struggledIds: string[]; correct: number; total: number };
+
+export function Session({ initial, allowHelp = true, requeue = true, timer, supportive = false, handsFree = false, onFinish }: {
+  initial: Step[]; handsFree?: boolean; allowHelp?: boolean; supportive?: boolean; requeue?: boolean; timer?: number; onFinish: (r: SessionResult) => void;
+}) {
+  const p = useProgress();
+  const loc = p.locale;
+  const [queue, setQueue] = useState(initial);
+  const [i, setI] = useState(0);
+  const [fb, setFb] = useState<null | { ok: boolean; heard?: string | undefined }>(null);
+  const [help, setHelp] = useState<string[] | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [wrong, setWrong] = useState<string[]>([]);
+  const [correct, setCorrect] = useState(0);
+  const [left, setLeft] = useState(timer ?? 0);
+  const [miss, setMiss] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<{ options: string[]; heard: string } | null>(null);
+  const [combo, setCombo] = useState(0);
+  const [capsuleOpen, setCapsuleOpen] = useState(false);
+  const redThisSession = useRef(new Set<string>());
+  const struggled = useRef(new Set<string>());
+  const tried = useRef(new Set<number>());
+  const [automatic, setAutomatic] = useState(handsFree);
+  const [autoRequest, setAutoRequest] = useState(0);
+  const [autoStep, setAutoStep] = useState<number | null>(null);
+  const [listening, setListening] = useState(false);
+  const [audioProblem, setAudioProblem] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const s = queue[i];
+  const nextRef = useRef<() => void>(() => {});
+  const autoEnd = () => { setAudioProblem(false); if (automatic && s) { setAutoStep(s.key); setAutoRequest((value) => value + 1); } };
+  // Silent speech must not stall hands-free practice: the instruction stays on screen and the mic still opens.
+  const audioFailed = () => { setAudioProblem(true); setListening(false); if (automatic && s) { setAutoStep(s.key); setAutoRequest((value) => value + 1); } };
+  const instruction = () => {
+    if (!s) return;
+    setAudioProblem(false);
+    setAutoStep(null);
+    const parts = guidanceVoiceOn(p) ? lessonInstruction(s.type, s.word, loc, automatic) : [{ text: s.type === "sayPt" ? ptOf(s.word, loc) : s.type === "inverted" ? ptOf(s.word, loc) : s.word.en, lang: speechLang(s.type === "sayPt" || s.type === "inverted" ? "pt" : "en", loc) }];
+    return speakSequence(parts, { onEnd: autoEnd, onError: audioFailed });
+  };
+
+  useEffect(() => {
+    setHelp(null); setPicked(null); setLeft(timer ?? 0); setMiss(null); setConfirm(null); setCapsuleOpen(false);
+    if (!s) return;
+    let stop: (() => void) | undefined;
+    const revision = speechRevision();
+    const audio = setTimeout(() => {
+      if (speechRevision() !== revision) return;
+      if (handsFree) stop = instruction();
+      else if (s.type === "sayPt") {
+        speak(guidanceVoiceOn(p) ? `Muito bem! Em português significa: ${ptOf(s.word, loc)}. Agora toca no microfone e diz em português.` : ptOf(s.word, loc), { lang: speechLang("pt", loc) });
+      } else if (guidanceVoiceOn(p)) stop = speakSequence(lessonInstruction(s.type, s.word, loc));
+      else if (s.type !== "inverted") speak(s.word.en);
+    }, 250);
+    return () => { clearTimeout(audio); stop?.(); };
+  }, [i, s?.key, loc, p.guidanceVoice, automatic, retry]);
+
+  useEffect(() => {
+    if (!s || (!fb && miss === null)) return;
+    if (automatic) {
+      if (fb?.ok) {
+        // Keep the confirmed answer visible briefly, without waiting for a tap.
+        const delay = setTimeout(() => { if (!capsuleOpen) nextRef.current(); }, 850);
+        return () => clearTimeout(delay);
+      }
+      const retryParts = [{ text: "Houve uma pequena dificuldade aqui… vamos tentar de novo!", lang: speechLang("pt", loc) }, ...lessonInstruction(s.type, s.word, loc, true).filter((part) => !part.text.startsWith("Muito bem"))];
+      if (s.type === "sayPt") retryParts.push({ text: `Em português: ${ptOf(s.word, loc)}. Agora diz em português.`, lang: speechLang("pt", loc) });
+      return speakSequence(guidanceVoiceOn(p) ? retryParts : [{ text: s.type === "sayEn" || s.type === "inverted" ? s.word.en : ptOf(s.word, loc), lang: speechLang(s.type === "sayEn" || s.type === "inverted" ? "en" : "pt", loc) }], { onEnd: () => { setFb(null); setMiss(null); setAutoStep(s.key); setAutoRequest((value) => value + 1); }, onError: audioFailed });
+    }
+    if (!guidanceVoiceOn(p)) return;
+    const affection = reactionLine(mentorEmotion(fb?.ok ?? (miss !== null ? false : null), !tried.current.has(s.key), combo), s.key);
+    const text = `${affection} ${fb ? (fb.ok ? (s.type === "sayEn" ? "Agora toca em Agora o significado para aprender em português." : "Toca em Continuar para o próximo passo.") : (s.type === "sayEn" || s.type === "sayPt" ? "Toca em Tentar de novo e responde no idioma indicado." : "Agora já sabes a resposta. Toca em Continuar.")) : "Toca no microfone; se precisares, toca em Ajuda."}`;
+    const stop = speakSequence([{ text, lang: speechLang("pt", loc) }]);
+    return stop;
+  }, [fb, miss, s?.key, loc, p.guidanceVoice, automatic, capsuleOpen]);
+
+  useEffect(() => {
+    if (!timer || fb || !s) return;
+    if (left <= 0) { answer(false, miss ?? undefined); return; }
+    const t = setTimeout(() => setLeft((x) => x - 1), 1000);
+    return () => clearTimeout(t);
+  }, [left, fb, timer, s?.key]);
+
+  if (!s) return null;
+  const pt = ptOf(s.word, loc);
+  const wantsPt = s.type === "sayPt" || s.type === "listen";
+  const accepted = wantsPt ? ptAnswers(s.word) : enAnswers(s.word);
+
+  function answer(ok: boolean, heard?: string) {
+    if (!s || fb) return;
+    const helped = !!help;
+    const teaching = s.type === "sayEn" || s.type === "sayPt";
+    const nextCombo = ok ? combo + 1 : 0;
+    setCombo(nextCombo);
+    if (ok) streakFeedback(nextCombo, comboMilestone(nextCombo)); else tone(ok);
+    if (!ok) struggled.current.add(s.word.id);
+    if (!ok) tried.current.add(s.key);
+    // Teaching mistakes are practice, not failures: stay put without adding a red mark.
+    if (ok || !teaching) recordAnswer(s.word.id, ok, helped || teaching);
+    setFb({ ok, heard });
+    if (ok) setCorrect((c) => c + 1);
+    else if (!teaching) setWrong((w) => (w.includes(s.word.id) ? w : [...w, s.word.id]));
+    if (teaching || !requeue) return;
+    setQueue((q) => {
+      const n = [...q];
+      if (!ok) {
+        redThisSession.current.add(s.word.id);
+        n.splice(Math.min(i + 3, n.length), 0, step(s.type, s.word));
+      } else if (redThisSession.current.has(s.word.id)) {
+        redThisSession.current.delete(s.word.id);
+        const mastered = shuffle(ALL_WORDS.filter((w) => w.id !== s.word.id && statusOf(p, w.id) === "green")).slice(0, 2);
+        const mix = shuffle([...mastered.map((w) => step(Math.random() > 0.5 ? "listen" : "inverted", w)),
+          step(s.type === "listen" ? "inverted" : "listen", s.word)]);
+        n.splice(Math.min(i + 2, n.length), 0, ...mix);
+      }
+      return n;
+    });
+  }
+
+  const target = wantsPt ? pt : s.word.en;
+  const isTeaching = s.type === "sayEn" || s.type === "sayPt";
+
+  /** Exercises give two tries: the first miss shows what was heard but hides the answer. */
+  function attempt(ok: boolean, heard?: string) {
+    if (!s || fb) return;
+    setConfirm(null);
+    if (automatic && !ok) {
+      struggled.current.add(s.word.id); tried.current.add(s.key); setCombo(0); setFb({ ok: false, heard }); return;
+    }
+    if (ok || isTeaching || miss !== null) return answer(ok, heard);
+    sfx("close"); setCombo(0);
+    struggled.current.add(s.word.id);
+    if (s) tried.current.add(s.key);
+    setMiss(heard ?? "");
+    // Supportive mode: replay slowly and open the support options for the second try.
+    if (supportive) { const word = s.word; setTimeout(() => speak(word.en, { slow: true }), 300); if (allowHelp) openHelp(); }
+  }
+
+  function openHelp() {
+    if (!s) return;
+    struggled.current.add(s.word.id);
+    const word = s.word;
+    setHelp(wantsPt ? helpOptions(word, loc) : shuffle([word.en, ...shuffle(ALL_WORDS.filter((w) => w.id !== word.id)).slice(0, 3).map((w) => w.en)]));
+  }
+
+  function onHeard(alts: string[]) {
+    const kind = alts.length ? matchKind(alts, accepted) : "wrong";
+    if (kind === "close") {
+      // A recognisable attempt counts as correct; show what was heard as encouragement.
+      return attempt(true, alts[0]);
+    }
+    attempt(kind === "exact", alts[0]);
+  }
+
+  function next() {
+    if (!s) return;
+    const teaching = s.type === "sayEn" || s.type === "sayPt";
+    setFb(null);
+    setAutoStep(null);
+    if (fb && !fb.ok && (teaching || automatic)) { setRetry((value) => value + 1); return; }
+    if (i + 1 >= queue.length) onFinish({ wrongIds: wrong, struggledIds: [...struggled.current], correct, total: queue.length });
+    else setI(i + 1);
+  }
+
+  nextRef.current = next;
+
+  const prompt = {
+    sayEn: "Ouve e repete em inglês",
+    sayPt: "Significado em português",
+    listen: "Ouve e diz em português",
+    inverted: "Como se diz em inglês?",
+  }[s.type];
+
+  return (
+    <div className="flex flex-1 flex-col" data-hands-free={handsFree} data-word-id={s.word.id} data-step-type={s.type}>
+      <div className="mb-5 flex items-center gap-3">
+        <div className="h-3 flex-1 overflow-hidden rounded-full bg-muted">
+          <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${(i / queue.length) * 100}%` }} />
+        </div>
+        <button type="button" onClick={() => toggleFocus(s.word.id)} aria-pressed={isFocused(p, s.word.id)}
+          aria-label={isFocused(p, s.word.id) ? `Desmarcar ${s.word.en} como difícil` : `Marcar ${s.word.en} como difícil`}
+          className={`grid h-8 w-8 place-items-center rounded-full transition ${isFocused(p, s.word.id) ? "bg-accent/20 text-accent" : "text-muted-foreground/60 hover:text-muted-foreground"}`}>
+          <Star className="h-4 w-4" fill={isFocused(p, s.word.id) ? "currentColor" : "none"} />
+        </button>
+        {combo >= 3 && <span key={combo} aria-label={`Combo ${combo}`} className="animate-flame-pop rounded-full bg-linear-to-r from-accent to-destructive px-2.5 py-1 font-display text-sm font-extrabold text-accent-foreground shadow-[var(--shadow-pop)]">{combo >= 6 ? "🔥🔥🔥" : combo >= 4 ? "🔥🔥" : "🔥"} {combo}x</span>}
+        {timer ? <span className={`w-10 text-right font-display text-lg font-bold ${left <= 3 ? "text-destructive" : ""}`}>{left}s</span> : null}
+      </div>
+
+      {!fb && <AudioInstruction auto={false} text={lessonInstruction(s.type, s.word, loc, automatic).map((part) => part.text).join(" ")} onPlay={() => handsFree ? instruction() : speakSequence(lessonInstruction(s.type, s.word, loc))} />}
+      <p className="text-center text-sm font-bold uppercase tracking-wider text-muted-foreground">{prompt}</p>
+      <div className="my-5 flex flex-col items-center gap-3 text-center">
+        {s.type === "sayEn" && (
+          <>
+            {s.word.image || s.word.emoji ? <WordVisual word={s.word} /> : null}
+            <div className="w-full overflow-hidden rounded-3xl border-2 border-primary/25 bg-card text-left shadow-[var(--shadow-pop)]">
+              <div className="px-5 py-5">
+                <div className="mb-2 flex items-center justify-between gap-3 text-xs font-extrabold uppercase tracking-widest text-primary">
+                  <span>Em inglês</span><span className="rounded-full bg-secondary px-2.5 py-1 text-secondary-foreground">1 de 2</span>
+                </div>
+                <h2 className={`font-display font-bold leading-tight text-primary ${s.word.en.length > 34 ? "text-3xl" : "text-4xl"}`}>{s.word.en}</h2>
+              </div>
+              <div className="border-t border-primary/10 bg-secondary px-5 py-4">
+                <p className="text-xs font-extrabold uppercase tracking-widest text-secondary-foreground">Significa em português</p>
+                <p className="mt-1 font-display text-2xl font-bold text-secondary-foreground">{pt}</p>
+              </div>
+            </div>
+            {s.word.note && <p className="w-full rounded-2xl bg-muted px-4 py-3 text-left text-sm text-muted-foreground">💡 {s.word.note}</p>}
+            <PronunciationGuide text={s.word.en} />
+          </>
+        )}
+
+        {s.type === "sayPt" && (
+          <>
+            <div className="w-full rounded-2xl border border-border bg-card px-5 py-3 text-left">
+              <p className="text-xs font-extrabold uppercase tracking-widest text-muted-foreground">Em inglês</p>
+              <p className="mt-0.5 font-display text-xl font-bold">{s.word.en}</p>
+            </div>
+            <div className="w-full rounded-3xl border-2 border-primary/25 bg-card px-5 py-6 text-left shadow-[var(--shadow-pop)]">
+              <div className="mb-2 flex items-center justify-between gap-3 text-xs font-extrabold uppercase tracking-widest text-primary">
+                <span>Em português</span><span className="rounded-full bg-secondary px-2.5 py-1 text-secondary-foreground">2 de 2</span>
+              </div>
+              <p className="font-semibold text-muted-foreground">Agora diz o significado:</p>
+              <h2 className={`mt-1 font-display font-bold leading-tight text-primary ${pt.length > 34 ? "text-3xl" : "text-4xl"}`}>{pt}</h2>
+            </div>
+            <AudioBtns text={pt} lang={speechLang("pt", loc)} />
+          </>
+        )}
+
+        {s.type === "listen" && (
+          <>
+            <button onClick={() => speak(s.word.en)} className="grid h-28 w-28 place-items-center rounded-3xl border-2 border-primary/20 bg-card shadow-[var(--shadow-pop)]" aria-label="Ouvir expressão em inglês"><Volume2 className="h-12 w-12 text-primary" /></button>
+            <button onClick={() => speak(s.word.en, { slow: true })} className="flex items-center gap-1 text-sm text-muted-foreground"><Snail className="h-4 w-4" />Mais lento</button>
+          </>
+        )}
+
+        {s.type === "inverted" && (
+          <div className="w-full rounded-3xl border-2 border-primary/25 bg-card px-5 py-6 text-left shadow-[var(--shadow-pop)]">
+            <p className="text-xs font-extrabold uppercase tracking-widest text-primary">Em português</p>
+            <h2 className="mt-2 font-display text-4xl font-bold leading-tight">{pt}</h2>
+          </div>
+        )}
+      </div>
+
+      {help && !fb && (
+        <div className="mb-4 grid grid-cols-2 gap-2">
+          {help.map((o) => {
+            const right = o === (wantsPt ? pt : s.word.en);
+            return (
+              <button key={o} onClick={() => setPicked(o)}
+                className={`rounded-2xl border-2 p-3 font-semibold transition ${picked === o ? (right ? "border-success bg-success/10" : "border-destructive bg-destructive/10 animate-[shake_.3s]") : "border-border bg-card"}`}>
+                {o}
+              </button>
+            );
+          })}
+          {picked && picked === (wantsPt ? pt : s.word.en) && (
+            <>
+              <p className="col-span-2 text-center text-sm font-semibold text-success">Isso! Agora diz no microfone para confirmar 🎙️</p>
+              <div className="col-span-2"><WhyBox en={s.word.en} /></div>
+            </>
+          )}
+        </div>
+      )}
+
+      <div className={`${handsFree ? "mt-4" : "mt-auto"} flex flex-col items-center gap-4 pb-4`}>
+        {handsFree && <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+          <Button variant="ghost" size="sm" aria-pressed={automatic} onClick={() => { setAutomatic(!automatic); setListening(false); }}><Mic className="h-4 w-4" />{automatic ? "Mãos-livres ligado" : "Ativar mãos-livres"}</Button>
+          {audioProblem && <Button variant="secondary" size="sm" onClick={() => setRetry((value) => value + 1)}><Volume2 className="h-4 w-4" />Ativar áudio e tentar</Button>}
+          {audioProblem && <p role="alert" className="w-full text-sm text-muted-foreground">O áudio não arrancou. Toca para ouvir ou usa o microfone manual.</p>}
+        </div>}
+        <div className={handsFree ? "lesson-voice-stage" : "w-full"}>
+        <Mentor crop={handsFree ? "full" : "avatar"} interactive={handsFree} listening={listening} emotion={mentorEmotion(fb?.ok ?? (miss !== null ? false : null), !tried.current.has(s.key) && !help, combo)} reactionSeed={s.key} />
+        {confirm && !fb ? (
+          <div className="w-full rounded-3xl border-2 border-primary/30 bg-card p-5">
+            <p className="text-center font-display text-xl font-bold">Você tentava dizer qual destas?</p>
+            <p className="mt-1 text-center text-sm text-muted-foreground">Ouvi: “{confirm.heard}”</p>
+            <div className="mt-4 grid grid-cols-3 gap-2">
+              {confirm.options.map((o) => (
+                <button key={o} onClick={() => attempt(o === target, confirm.heard)} className="rounded-2xl border-2 border-border bg-secondary p-3 font-semibold text-secondary-foreground">{o}</button>
+              ))}
+            </div>
+          </div>
+        ) : fb ? (
+          <div className={`w-full rounded-3xl border-2 p-5 ${fb.ok ? "border-success/30 bg-success/15" : "border-accent/30 bg-accent/15"}`}>
+            <div className="flex items-center gap-3">
+              <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${fb.ok ? "bg-success text-primary-foreground" : "bg-accent text-accent-foreground"}`}>
+                {fb.ok ? <Check className="h-6 w-6" /> : <X className="h-6 w-6" />}
+              </span>
+              <div className="text-left">
+                <p className="font-display text-2xl font-bold">{fb.ok ? "Muito bem!" : isTeaching ? "Quase lá!" : "Agora já sabes! 💜"}</p>
+                 <p className="text-sm text-muted-foreground">{fb.ok ? "Resposta confirmada" : (s.type === "sayEn" || s.type === "sayPt") ? almost(i) : "Errar faz parte. Esta volta já já para treinares."}</p>
+              </div>
+            </div>
+            {fb.heard && (
+              <div className="mt-4 rounded-2xl bg-card/80 px-4 py-3 text-left">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Você disse:</p>
+                <p className="mt-0.5 font-display text-xl font-bold">“{fb.heard}”</p>
+              </div>
+            )}
+            {fb.heard && !wantsPt && <VoiceMirror text={s.word.en} />}
+            {!wantsPt && !timer && <details className="mt-3" onToggle={(event) => setCapsuleOpen(event.currentTarget.open)}><summary className="cursor-pointer font-semibold text-primary">🎙️ Guardar a minha voz · antes e depois</summary>{capsuleOpen && <VoiceCapsule key={s.word.id} text={s.word.en} />}</details>}
+            {!fb.ok && fb.heard && <PhoneticDiagnosis target={target} heard={fb.heard} english={!wantsPt} />}
+            {!fb.ok && <WhyBox en={s.word.en} heard={wantsPt ? undefined : fb.heard} />}
+            {!fb.ok && (isTeaching ? <p className="mt-3 text-left text-sm">Resposta: <b>{target}</b></p> : (
+              <div className="mt-3 rounded-2xl border-2 border-success/40 bg-success/10 px-4 py-3 text-left">
+                <p className="text-xs font-bold uppercase tracking-wider text-success">Resposta correta</p>
+                <p className="font-display text-2xl font-bold">{target}</p>
+              </div>
+            ))}
+            <Button onClick={next} className="mt-4 h-auto w-full whitespace-normal py-3 font-bold">
+              {!fb.ok && (isTeaching || automatic) ? "Tentar de novo" : fb.ok && s.type === "sayEn" ? "Agora o significado" : "Continuar"}<ArrowRight className="h-5 w-5" />
+            </Button>
+          </div>
+        ) : (
+          <>
+            {miss !== null && (
+              <div className="w-full rounded-3xl border-2 border-accent/30 bg-accent/15 p-4 text-left">
+                <p className="font-display text-xl font-bold">{almost(i)}</p>
+                {miss && <p className="mt-1 text-sm">Você disse: <b>“{miss}”</b></p>}
+                {miss && <PhoneticDiagnosis target={target} heard={miss} english={!wantsPt} showTarget={false} />}
+                {supportive ? (
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                    <span>💡 Dica: começa por <b>“{(wantsPt ? pt : s.word.en).slice(0, 2)}…”</b></span>
+                    <button onClick={() => speak(s.word.en, { slow: true })} className="flex items-center gap-1 rounded-full bg-card px-3 py-1 font-semibold"><Snail className="h-4 w-4" />Ouvir devagar</button>
+                  </div>
+                ) : <p className="mt-1 text-xs text-muted-foreground">Última tentativa: usa a tua memória.</p>}
+              </div>
+            )}
+            <MicButton
+              key={`${s.key}-${miss === null ? 0 : 1}`}
+              disabled={!!help && picked !== (wantsPt ? pt : s.word.en)}
+              lang={speechLang(wantsPt ? "pt" : "en", loc)}
+              autoStart={automatic && autoStep === s.key ? autoRequest : 0}
+              onListening={setListening}
+              onResult={onHeard}
+              answer={s.type === "sayEn" ? s.word.en : undefined}
+              practice={{ text: target, lang: speechLang(wantsPt ? "pt" : "en", loc), hidden: !isTeaching,
+                // Self-check after comparing with the native audio; a miss reveals the answer as usual.
+                onDone: (ok) => (ok ? answer(true) : answer(false)) }}
+            />
+            {allowHelp && (s.type === "listen" || s.type === "inverted") && !help && (
+              <button onClick={openHelp}
+                className="flex items-center gap-1 text-sm font-semibold text-muted-foreground"><HelpCircle className="h-4 w-4" />Ajuda</button>
+            )}
+          </>
+        )}
+        </div>
+      </div>
+    </div>
+  );
+}

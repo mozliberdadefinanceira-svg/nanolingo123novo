@@ -28,3 +28,30 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Keep speech transcription aliases in the shared speech matcher and personal-item factory, with English aliases in `altEn` and Portuguese aliases in `alt`, so every practice path uses the same tolerance without accepting the wrong response language.
+- Score short words by plain similarity plus a shared Portuguese-speaker phonetic key (`phoneticKey`) and curated variants; never artificially downgrade short answers, so accented but correct speech is not rejected.
+- Lessons always unlock the next topic; hesitant words are scheduled as red for the optional review route instead of a blocking confirmation round.
+- Spaced repetition lives in `applyAnswer` (Leitner boxes `SR_INTERVALS`, `due` date) and `reviewIds` (red first, then due); grammar "why" notes are local regex rules in `src/lib/explain.ts` — no external AI, so the app stays offline.
+- Voice mirror recordings remain temporary object URLs; only explicitly saved voice capsules persist as Blobs in device-local IndexedDB, never uploaded, to keep offline comparison private. Win screens use Celebrate.
+- Use the shared Mentor component for mascot interactions and its local progress notebook; cache its CDN asset pointers with the offline worker so every surface uses the same art and saved notes.
+- Mic capture goes through `useVoiceCapture`: SpeechRecognition gets exclusive mic access (never run getUserMedia/MediaRecorder alongside it — on phones it causes instant no-speech); continuous only on desktop, single-sentence on mobile; pt-PT falls back to pt-BR; failures show keyboard/diagnostic exits instead of counting as wrong.
+- Session meaning teaching (`sayPt`) uses the localized Portuguese translation and `speechLang` for automatic and replay audio; cancel pending step audio on transitions so English cannot leak into the meaning step.
+- Keep first-visit presentation in the shared Shell guide and local `guidesSeen`; permanent practice instructions use shared `lessonInstruction` and cancellable `speakSequence` so Portuguese guidance never overlaps English examples or microphone capture.
+- Resolve TTS voices centrally in `speech.ts`, awaiting `voiceschanged` for Portuguese and cancelling pending voice listeners with the speech run; report missing Portuguese voices through the shared Shell alert instead of an unrelated default voice.
+- Acquire the shared microphone lease for both recognition and MediaRecorder, releasing after hardware stops, so capsules cannot steal the microphone from an exercise.
+- Keep game rewards in the existing device-local progress collection, claiming each run achievement once and merging collectible vocabulary through bookWords; pause timed games while a reward chest is open.
+- Render affective reactions through Mentor and shared mentor-reactions rules without replacing official mascot artwork or interrupting step audio.
+- Accounts use Cloud email/password auth: phone sign-ups use the derived address from `phoneLogin` (country dial code + number) and every password goes through `authPassword`, so any password works and phone accounts need no SMS; auto-confirm is on because sign-up must enter the app immediately.
+- Signed-in pages live under `src/routes/_authenticated/` (index.tsx keeps its own ssr:false gate); gates use `signedInUserId`, which trusts the saved session when offline so the offline app keeps opening.
+- Device progress, personal objects and warm-up keys use `local-account.ts` account-ID namespaces; voice capsules use per-account IndexedDB databases, and identity changes invalidate stores and remount the route subtree before rendering, so switching accounts cannot expose previous learner state or audio previews.
+- Progress syncs through `cloud-sync.ts` to `user_progress` (one jsonb row per user), merged with `mergeProgress`; explicit sign-out saves successfully before purging account storage and capsules, so unsynced learning is not silently lost.
+
+- Administration uses authenticated server functions plus database-enforced roles in a separate table; never trust client state or signup metadata for privileges, so direct calls cannot bypass authorization.
+- Student access flags stay separate from synced learning progress; admins alone write them, so merging device progress cannot grant privileges.
+- Record student visits with a server-timestamped, owner-bound RPC on session startup and foreground/reconnect; distinguish actual visits from practice dates and progress-sync writes.
+- Speech scoring: `matchKind` "close" (recognisable attempt, by spelling or `phoneticKey` similarity) counts as correct in lessons and dialogs, because learners must not be blocked by accent or transcription slips.
+- `listen()` silently retries transient network failures while online and uses on-device recognition (`processLocally`) offline when the engine offers it; only persistent failures reach the learner.
+- Lesson hands-free turns open recognition only after a cancellable TTS sequence finishes or fails (a silent device must not stall the lesson); mic failures retain manual controls rather than restarting denied permissions.
+- TTS must survive Android quirks: wait briefly after cancel(), re-speak an utterance that never starts, and speak Portuguese by language tag when getVoices() is empty.
+- Animate full-body mascot parts from clipped official artwork in ArticulatedMascot; preserve its identity and use native speech events for mouth activity.

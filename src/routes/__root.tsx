@@ -1,3 +1,4 @@
+import { primeSpeechOnFirstTap } from "@/lib/speech";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -8,10 +9,15 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { registerOffline } from "../lib/pwa";
+import { supabase } from "@/integrations/supabase/client";
+import { startCloudSync, stopCloudSync } from "../lib/cloud-sync";
+import { activateLocalAccount, forgetLocalAccount, localAccountId, subscribeAccount } from "../lib/local-account";
+import { purgeVoiceDatabase } from "../lib/voice-capsules";
 
 function NotFoundComponent() {
   return (
@@ -81,11 +87,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "NanoLingo" },
+      { name: "description", content: "Aprende inglês do zero com a tua voz." },
+      { name: "theme-color", content: "#1f9d6b" },
+      { property: "og:title", content: "NanoLingo" },
+      { property: "og:description", content: "Aprende inglês do zero com a tua voz." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
@@ -95,7 +101,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.png", type: "image/png" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito+Sans:wght@400;600;700&display=swap" },
     ],
   }),
   shellComponent: RootShell,
@@ -106,7 +116,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="pt">
       <head>
         <HeadContent />
       </head>
@@ -120,11 +130,33 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const userId = useSyncExternalStore(subscribeAccount, localAccountId, () => null);
+  const router = useRouter();
+  useEffect(() => { void registerOffline(); primeSpeechOnFirstTap(); }, []);
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session?.user && (event === "INITIAL_SESSION" || event === "SIGNED_IN")) {
+        if (localAccountId() !== session.user.id) { queryClient.clear(); activateLocalAccount(session.user.id); }
+        // Defer Cloud calls outside the auth callback's session lock.
+        setTimeout(() => { if (localAccountId() === session.user.id) void startCloudSync(session.user.id); }, 0);
+      }
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      if (event === "SIGNED_OUT") {
+        const owner = localAccountId();
+        stopCloudSync(); forgetLocalAccount(); queryClient.clear();
+        void purgeVoiceDatabase(owner).catch(() => undefined);
+        void purgeVoiceDatabase(null, true).catch(() => undefined);
+      }
+      void router.invalidate();
+      if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
+    });
+    return () => data.subscription.unsubscribe();
+  }, [router, queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <Outlet key={userId ?? "signed-out"} />
     </QueryClientProvider>
   );
 }

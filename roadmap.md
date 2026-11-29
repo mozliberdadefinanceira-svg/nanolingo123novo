@@ -1,0 +1,63 @@
+# NanoLingo — expansão da trilha
+
+- [x] Destacar a escolha do país antes do cadastro, com bandeiras e avanço para o formulário.
+- [x] Fixar bandeira/prefixo no celular e limitar os dígitos pelo país, com testes.
+- [x] Confirmar no acesso e no fluxo real que o progresso continua sincronizado na nuvem.
+
+- [x] Cápsula local da própria voz, comparação antes/depois e gestão das gravações.
+- [x] Reações afetivas e animadas do NanoLingo nas lições e jogos.
+- [x] Baús surpresa por vitória, combo e recorde, com coleção no Livro B2.
+- [x] Testar regras (158 testes) e verificar gravação, comparação, exclusão, combo, recorde e coleção persistente no navegador; captação com microfone sintético, sem teste em telefone físico.
+
+- [x] Corrigir áudio automático e botões na etapa de significado em português, com idioma regional e testes.
+- [x] Apresentar telas e botões apenas na primeira utilização, com áudio português e destaques visuais; manter orientação falada em cada etapa das lições sempre.
+
+- [x] Criar 10 módulos progressivos com 60 lições e 360 expressões reais, priorizando inglês americano nos áudios e expressões.
+- [x] Acrescentar contexto de uso às lições e melhorar a apresentação da trilha.
+- [x] Adaptar exames aos módulos maiores, mantendo desbloqueio, recuperação e 80% de acerto.
+- [x] Atualizar minijogos para usar o vocabulário ampliado.
+- [x] Testar regras, navegação, lição avançada e exame completo no navegador.
+- [x] Tornar as lições ativas por voz, com cartões claros, confirmação da fala e sem introduções passivas.
+- [x] Destacar o idioma exigido junto ao microfone com símbolos fixos.
+- [x] Manter o ensino na mesma palavra até acertar, com tolerância de pronúncia; testes continuam avançando após erro.
+- [x] Adicionar guia fonético aproximado, áudio normal/pausado e destaque sincronizado das palavras.
+- [x] Testar as regras e o fluxo no navegador, com áudio simulado e respostas por teclado.
+- [x] Classes (MZ) / Séries (BR), confirmação de respostas quase certas e 2 tentativas por exercício.
+- [x] Criar objetos pessoais com quatro itens iniciais, fotos, tradução editável, voz e guia fonético.
+- [x] Adicionar aquecimento diário e misturar 1–2 objetos pessoais nas práticas.
+- [x] Substituir números das subetapas por temas nomeados em toda a navegação.
+- [x] Bloquear o tema seguinte após tropeços até uma rodada de confirmação com 100% sem ajuda.
+- [x] Testar regras e fluxos novos no navegador e guardar as alterações.
+- [x] Corrigir artigos e transcrições próximas de palavras curtas, com alternativas pessoais separadas por idioma.
+- [x] Validar reconhecimento no aquecimento e nas lições com voz simulada e executar todos os 67 testes.
+- [x] Tolerância fonética, jogos com curva fácil e revanche, botão Limpar erros, foto opcional, fim de lição suave.
+- [x] Modo Diálogo com 4 cenários guiados por voz, sugestões, XP e progresso.
+- [x] Diagnóstico fonético por sílaba com dicas nas lições, diálogos e revisão.
+- [x] Repetição espaçada local e explicações "Porquê?" por regras, sem IA.
+- [x] Missão inicial de vitória, espelho de voz, sons de conquista, combo de fala, tempo falado hoje, jogos casuais de 60s, tom caloroso.
+- [x] Celebração ao fim de lições/vitórias com convite "mais 60 segundos" e frases acolhedoras.
+- [x] Polimento: feedback sonoro/visual instantâneo em todos os exercícios e jogos, sensação de conquista contínua.
+- [x] Integrar a arte oficial em três recortes transparentes, boas-vindas e livro B2 com vocabulário, notas locais e regras.
+- [x] Mostrar o mentor nas práticas, combos, celebrações e revisão vazia; verificar em tema claro/escuro, celular e computador. Áudio verificado por chamada en-US, não por escuta real.
+
+- [x] Manter todas as falas de acolhimento e orientação em português, aguardar o carregamento de vozes portuguesas e avisar quando não instaladas; testes e fluxo no navegador com áudio simulado em pt-PT/pt-BR.
+
+## Administração
+- [x] Resumos completos, tabela, pesquisa e filtros por país, Classe e atividade.
+- [x] Acesso total liberado/gratuito com ação direta por aluno e proteção de administrador.
+- [x] Registar acessos na nuvem sem alterar a sincronização do progresso.
+- [x] Validar regras, segurança e fluxo do painel: 184 testes, liberação/revogação persistente e proteção contra promoção própria.
+- [x] Manter acesso liberado apenas como marcação, sem bloquear prática gratuita.
+- [x] Designar mozliberdadefinanceira@gmail.com como administrador — conta confirmada e papel admin atribuído em user_roles.
+
+## Ducma008x
+- [x] Automatizar fala, abertura do microfone, acertos e novas tentativas nas lições, com alternativas manuais e pausa.
+- [x] Articular em 2D boca, olhos, cabeça, braços e pernas da arte oficial, junto ao microfone; movimento da boca acompanha eventos de fala, não fonemas individuais.
+- [ ] Perfil/três quartos verdadeiro — aguarda vista oficial lateral ou modelo 3D; a imagem frontal atual não contém essa vista.
+- [x] Validar turnos, recuperação, cancelamento e apresentação: 209 testes; lição autenticada completa com 32 respostas, vitória e progresso após recarregar, em voz simulada. Microfone/áudio em telefone físico não verificados; permissões e desbloqueio inicial do navegador continuam necessários.
+- [x] Isolar progresso, objetos e cápsulas por conta e limpar dados no logout.
+- [x] Reforçar campos obrigatórios do cadastro e destacar administração para administradores.
+- [x] Simplificar o início e recolher a trilha completa numa consulta opcional.
+- [x] Destacar a arte oficial de corpo inteiro no cadastro, boas-vindas e vitórias.
+- [x] Testar isolamento e validar os fluxos no navegador: 198 testes; conta temporária, gravação sintética, persistência e limpeza no logout, link/painel de administrador e lição completa com progresso recuperado.
+- [x] Dar ao NanoLingo espaço de respiro, fundo limpo e presença confiante sem alterar a arte oficial.
