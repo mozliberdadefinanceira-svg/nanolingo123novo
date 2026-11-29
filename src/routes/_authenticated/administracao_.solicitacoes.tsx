@@ -34,7 +34,7 @@ function Requests() {
   const reviewRequest = useServerFn(reviewPaymentRequest);
   const review = useMutation({
     mutationFn: (v: { id: string; approve: boolean; reason?: string }) => reviewRequest({ data: v }),
-    onSuccess: async (_r, v) => { setRejectId(null); setReason(""); setReviewError(""); setNotice(v.approve ? "Comprovativo confirmado. Plano ativado definitivamente." : "Pagamento rejeitado. Acesso encerrado e motivo enviado ao aluno."); await client.invalidateQueries({ queryKey: ["admin-payment-requests"] }); await client.invalidateQueries({ queryKey: ["admin-students"] }); await client.invalidateQueries({ queryKey: ["payment-status"] }); await client.invalidateQueries({ queryKey: ["my-plan"] }); },
+    onSuccess: async (_r, v) => { setRejectId(null); setReason(""); setReviewError(""); setNotice(v.approve ? "Comprovativo confirmado. Plano ativado definitivamente." : "Pagamento rejeitado. Acesso encerrado e motivo enviado ao aluno."); await client.invalidateQueries({ queryKey: ["admin-payment-requests"] }); await client.invalidateQueries({ queryKey: ["admin-pending-payments"] }); await client.invalidateQueries({ queryKey: ["admin-students"] }); await client.invalidateQueries({ queryKey: ["payment-status"] }); await client.invalidateQueries({ queryKey: ["my-plan"] }); },
     onError: (e) => { const message = e instanceof Error ? e.message : "Erro."; setNotice(message); setReviewError(message); },
   });
   const visible = filter === "pending" ? rows.filter(r => r.status === "pending") : rows;

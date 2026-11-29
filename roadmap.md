@@ -1,5 +1,11 @@
 # NanoLingo — expansão da trilha
 
+## Organização administrativa
+- [x] Separar saques pendentes do histórico e filtrar por país e período.
+- [x] Filtrar alunos por contas de hoje, ontem ou desta semana, mantendo país em destaque.
+- [x] Destacar pagamentos pendentes no topo e ligar às solicitações.
+- [x] Testar regras de filtragem e verificar o painel autenticado; 263 testes passam.
+
 ## Layout sem rolagem
 - [x] Compactar autenticação e escolha de país, sem mascote inicial e sem rolagem.
 - [x] Adaptar lição e sessão prática a uma única tela, mantendo voz e controlos.

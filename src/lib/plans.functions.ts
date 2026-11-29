@@ -36,6 +36,13 @@ export const submitPaymentRequest = createServerFn({ method: "POST" }).middlewar
 });
 
 const requestRow = z.object({ id: z.string(), user_id: z.string(), plan: z.string(), country: z.string(), method: z.string(), reference: z.string(), proof_path: z.string(), amount: z.string(), status: z.string(), rejection_reason: z.string(), created_at: z.string() });
+export const getPendingPaymentCount = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const role = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+  requireAdminRole(role.data, !!role.error);
+  const { count, error } = await context.supabase.from("payment_requests").select("id", { count: "exact", head: true }).eq("status", "pending");
+  if (error) throw new Error("Não foi possível contar os pagamentos pendentes.");
+  return count ?? 0;
+});
 export const listPaymentRequests = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const role = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
   requireAdminRole(role.data, !!role.error);

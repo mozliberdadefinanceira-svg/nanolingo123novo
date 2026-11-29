@@ -8,7 +8,7 @@ export const studentSchema = z.object({
   progress: z.object({ examsPassed: z.array(z.number()).default([]), topicsDone: z.array(z.string()).default([]) }),
 });
 export type Student = z.infer<typeof studentSchema>;
-export type AdminFilters = { q: string; country: string; classe: string; status: string };
+export type AdminFilters = { q: string; country: string; classe: string; status: string; created: string };
 export const accessChangeSchema = z.object({ userId: z.string().uuid(), fullAccess: z.boolean() });
 
 /** Same active topic/exam rule as the learning home, never the onboarding self-assessment. */
@@ -19,6 +19,25 @@ export function studentClass(p: Student["progress"]) {
   return pending?.n ?? open.find(l => !passed.includes(l.n))?.n ?? LEVELS.at(-1)?.n ?? 1;
 }
 export const calendarDay = (date: Date, timeZone: string) => new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+function shiftDay(day: string, amount: number) {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + amount);
+  return date.toISOString().slice(0, 10);
+}
+export function accountCreatedInPeriod(createdAt: string, period: string, now: Date, timeZone: string) {
+  if (!period) return true;
+  const created = new Date(createdAt);
+  if (!Number.isFinite(created.getTime())) return false;
+  const today = calendarDay(now, timeZone), createdDay = calendarDay(created, timeZone);
+  if (period === "today") return createdDay === today;
+  if (period === "yesterday") return createdDay === shiftDay(today, -1);
+  if (period === "week") {
+    const date = new Date(`${today}T00:00:00Z`);
+    const monday = shiftDay(today, -((date.getUTCDay() + 6) % 7));
+    return createdDay >= monday && createdDay <= today;
+  }
+  return true;
+}
 export function enteredToday(s: Student, now: Date, timeZone: string) {
   if (!s.lastAccessAt) return false;
   const access = new Date(s.lastAccessAt);
@@ -29,7 +48,8 @@ export function filterStudents(rows: Student[], f: AdminFilters, now: Date, time
   const q = normalized(f.q.trim()), digits = q.replace(/\D/g, "");
   return rows.filter(s => (!q || normalized(s.name).includes(q) || normalized(s.contact).includes(q) || (digits.length > 0 && /^[\d\s+().-]+$/.test(q) && s.contact.replace(/\D/g, "").includes(digits)))
     && (!f.country || s.country === f.country) && (!f.classe || studentClass(s.progress) === Number(f.classe))
-    && (!f.status || enteredToday(s, now, timeZone) === (f.status === "today")));
+    && (!f.status || enteredToday(s, now, timeZone) === (f.status === "today"))
+    && accountCreatedInPeriod(s.createdAt, f.created, now, timeZone));
 }
 export function studentSummary(rows: Student[], now: Date, timeZone: string) {
   const countries: Record<string, number> = {};

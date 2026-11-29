@@ -38,3 +38,16 @@ export const reviewWithdrawalSchema = z.object({ id: z.string().uuid(), pay: z.b
   .refine(r => r.pay || r.reason.length >= 3, "Escreve o motivo da rejeição.");
 export const cashWithdrawalSchema = z.object({ currency: z.enum(["MZN", "BRL"]), amount: z.number().positive().max(1e9), note: z.string().trim().max(300).default("") });
 export const WITHDRAW_REJECTIONS = ["Número ou chave incorretos", "Nome do titular não confere", "Conta não aceita transferências"] as const;
+
+export type WithdrawalFilters = { view: "pending" | "history"; country: "" | "MZ" | "BR"; from: string; to: string };
+export function filterWithdrawals<T extends { status: string; createdAt: string; currency: Currency }>(rows: T[], filters: WithdrawalFilters, timeZone: string) {
+  return rows.filter(row => {
+    if (filters.view === "pending" ? row.status !== "pending" : row.status === "pending") return false;
+    if (filters.country && row.currency !== (filters.country === "MZ" ? "MZN" : "BRL")) return false;
+    if (!filters.from && !filters.to) return true;
+    const created = new Date(row.createdAt);
+    if (!Number.isFinite(created.getTime())) return false;
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(created);
+    return (!filters.from || day >= filters.from) && (!filters.to || day <= filters.to);
+  });
+}

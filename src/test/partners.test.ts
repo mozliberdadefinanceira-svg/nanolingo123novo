@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availableBalance, canWithdraw, cleanPixKey, commissionFor, commissionStatus, localMzNumber } from "@/lib/partners";
+import { availableBalance, canWithdraw, cleanPixKey, commissionFor, commissionStatus, filterWithdrawals, localMzNumber, type Currency } from "@/lib/partners";
 import { daysLeft, planExpiry } from "@/lib/plans";
 
 describe("partner rules", () => {
@@ -24,5 +24,23 @@ describe("partner rules", () => {
   it("paid plans last 3 months", () => {
     expect(planExpiry(new Date("2026-01-15T00:00:00Z")).toISOString()).toBe("2026-04-15T00:00:00.000Z");
     expect(daysLeft("2026-04-15T00:00:00Z", new Date("2026-04-05T00:00:00Z"))).toBe(10);
+  });
+  const withdrawals: { id: string; status: string; createdAt: string; currency: Currency }[] = [
+    { id: "pending-mz", status: "pending", createdAt: "2026-11-28T10:00:00Z", currency: "MZN" },
+    { id: "paid-br", status: "paid", createdAt: "2026-11-27T10:00:00Z", currency: "BRL" },
+    { id: "rejected-mz", status: "rejected", createdAt: "2026-11-26T10:00:00Z", currency: "MZN" },
+  ];
+  it("separates pending withdrawals from paid and rejected history", () => {
+    const filters = { view: "pending" as const, country: "" as const, from: "", to: "" };
+    expect(filterWithdrawals(withdrawals, filters, "UTC").map(w => w.id)).toEqual(["pending-mz"]);
+    expect(filterWithdrawals(withdrawals, { ...filters, view: "history" }, "UTC").map(w => w.id)).toEqual(["paid-br", "rejected-mz"]);
+  });
+  it("filters withdrawals by Mozambique or Brazil", () => {
+    const filters = { view: "history" as const, country: "BR" as const, from: "", to: "" };
+    expect(filterWithdrawals(withdrawals, filters, "UTC").map(w => w.id)).toEqual(["paid-br"]);
+  });
+  it("includes both selected dates in the withdrawal period", () => {
+    const filters = { view: "history" as const, country: "" as const, from: "2026-11-26", to: "2026-11-27" };
+    expect(filterWithdrawals(withdrawals, filters, "UTC").map(w => w.id)).toEqual(["paid-br", "rejected-mz"]);
   });
 });

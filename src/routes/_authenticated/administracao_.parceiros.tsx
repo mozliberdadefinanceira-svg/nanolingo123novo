@@ -2,18 +2,18 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, Check, Copy } from "lucide-react";
+import { ArrowLeft, Check, Copy, History, Clock3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getAdminFinance, recordCashWithdrawal, reviewWithdrawal, type AdminFinance } from "@/lib/partners.functions";
-import { cleanPixKey, localMzNumber, money, PIX_KEY_TYPES, WITHDRAW_REJECTIONS, type Currency, type PixKeyType } from "@/lib/partners";
+import { cleanPixKey, filterWithdrawals, localMzNumber, money, PIX_KEY_TYPES, WITHDRAW_REJECTIONS, type Currency, type PixKeyType, type WithdrawalFilters } from "@/lib/partners";
 
 const financeQuery = queryOptions({ queryKey: ["admin-finance"], queryFn: () => getAdminFinance(), staleTime: 0 });
 export const Route = createFileRoute("/_authenticated/administracao_/parceiros")({
   head: () => ({ meta: [
     { title: "Parceiros e caixa — Administração NanoLingo" },
     { name: "description", content: "Caixa da plataforma, reserva dos parceiros, saques e ranking de parceiros." },
-    { property: "og:title", content: "Parceiros e caixa — NanoLingo" },
+    { property: "og:title", content: "Parceiros e caixa — Administração NanoLingo" },
     { property: "og:description", content: "Gestão financeira de parceiros do NanoLingo." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
   ] }),
@@ -55,11 +55,15 @@ function WithdrawalRow({ w }: { w: AdminFinance["withdrawals"][number] }) {
   const [rejecting, setRejecting] = useState(false), [reason, setReason] = useState(""), [err, setErr] = useState("");
   const m = useMutation({ mutationFn: (pay: boolean) => review({ data: { id: w.id, pay, reason } }), onSuccess: () => void client.invalidateQueries({ queryKey: ["admin-finance"] }), onError: e => setErr(e instanceof Error ? e.message : "Erro.") });
   const isPix = w.method === "pix", clean = isPix ? cleanPixKey(w.account, w.keyType) : localMzNumber(w.account);
+  const method = isPix ? `Pix (${PIX_KEY_TYPES[w.keyType as PixKeyType] ?? w.keyType})` : w.method === "emola" ? "e-Mola" : "M-Pesa";
   return <li className="rounded-xl border border-border bg-card p-4 text-sm">
-    <p className="flex flex-wrap justify-between gap-2"><b>{w.name || "Parceiro"}</b><span className="font-display text-lg font-bold">{money(w.amount, w.currency)}</span></p>
-    <p className="text-muted-foreground">{new Date(w.createdAt).toLocaleString("pt-PT")} · {STATUS[w.status] ?? w.status}</p>
-    <p className="mt-1">Titular: <b>{w.holder}</b> · {isPix ? `Pix (${PIX_KEY_TYPES[w.keyType as PixKeyType] ?? w.keyType})` : w.method === "emola" ? "e-Mola" : "M-Pesa"}: <b>{w.account}</b></p>
-    {w.status === "rejected" && <p className="text-destructive">Motivo: {w.reason}</p>}
+    <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-bold">{w.name || "Parceiro"}</p><p className="mt-0.5 text-xs text-muted-foreground">{w.currency === "MZN" ? "🇲🇿 Moçambique" : "🇧🇷 Brasil"}</p></div><div className="text-right"><p className="font-display text-lg font-bold">{money(w.amount, w.currency)}</p><span className={`text-xs font-bold ${w.status === "rejected" ? "text-destructive" : w.status === "paid" ? "text-success" : "text-muted-foreground"}`}>{STATUS[w.status] ?? w.status}</span></div></div>
+    <dl className="mt-3 grid gap-2 rounded-lg bg-muted/50 p-3 sm:grid-cols-2">
+      <div><dt className="text-xs text-muted-foreground">Titular</dt><dd className="font-semibold">{w.holder}</dd></div>
+      <div><dt className="text-xs text-muted-foreground">Conta · {method}</dt><dd className="break-all font-semibold">{w.account}</dd></div>
+      <div className="sm:col-span-2"><dt className="text-xs text-muted-foreground">Data da solicitação</dt><dd className="font-semibold">{new Date(w.createdAt).toLocaleString("pt-PT")}</dd></div>
+    </dl>
+    {w.status === "rejected" && <p className="mt-2 text-destructive">Motivo: {w.reason}</p>}
     {w.status === "pending" && <div className="mt-3 flex flex-wrap gap-2">
       <CopyBtn value={clean} label={isPix ? "Copiar chave Pix" : `Copiar número (${clean})`} />
       <Button size="sm" disabled={m.isPending} onClick={() => { setErr(""); m.mutate(true); }}>Confirmar Pagamento</Button>
@@ -76,14 +80,34 @@ function WithdrawalRow({ w }: { w: AdminFinance["withdrawals"][number] }) {
 
 function Finance() {
   const { data } = useSuspenseQuery(financeQuery);
-  const [all, setAll] = useState(false);
-  const list = all ? data.withdrawals : data.withdrawals.filter(w => w.status === "pending");
+  const [view, setView] = useState<WithdrawalFilters["view"]>("pending");
+  const [country, setCountry] = useState<WithdrawalFilters["country"]>("");
+  const [from, setFrom] = useState(""), [to, setTo] = useState("");
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const list = filterWithdrawals(data.withdrawals, { view, country, from, to }, zone);
+  const pendingCount = data.withdrawals.filter(w => w.status === "pending").length;
+  const historyCount = data.withdrawals.length - pendingCount;
+  const filtered = !!country || !!from || !!to;
+  const selectClass = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring";
   return <main className="mx-auto max-w-5xl space-y-6 p-5">
-    <div className="flex items-center justify-between gap-3"><h1 className="font-display text-3xl font-bold">Parceiros e caixa</h1><Button variant="outline" asChild><Link to="/administracao" search={{ q: "", country: "", classe: "", status: "" }}><ArrowLeft />Administração</Link></Button></div>
+    <div className="flex items-center justify-between gap-3"><h1 className="font-display text-3xl font-bold">Parceiros e caixa</h1><Button variant="outline" asChild><Link to="/administracao" search={{ q: "", country: "", classe: "", status: "", created: "" }}><ArrowLeft />Administração</Link></Button></div>
     <div className="grid gap-4 lg:grid-cols-2"><CashCard c="MZN" row={data.cash.MZN} /><CashCard c="BRL" row={data.cash.BRL} /></div>
-    <section>
-      <div className="mb-3 flex items-center justify-between"><h2 className="font-display text-2xl font-bold">Saques dos parceiros</h2><Button variant="ghost" size="sm" onClick={() => setAll(v => !v)}>{all ? "Só em análise" : "Ver todos"}</Button></div>
-      {list.length === 0 ? <p className="text-muted-foreground">Nenhum saque {all ? "" : "em análise"}.</p> : <ul className="space-y-3">{list.map(w => <WithdrawalRow key={w.id} w={w} />)}</ul>}
+    <section aria-labelledby="withdrawals-title">
+      <h2 id="withdrawals-title" className="mb-3 font-display text-2xl font-bold">Saques dos parceiros</h2>
+      <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="Estado dos saques">
+        <Button id="withdrawals-pending" role="tab" aria-selected={view === "pending"} variant={view === "pending" ? "default" : "outline"} className="h-auto whitespace-normal py-3" onClick={() => setView("pending")}><Clock3 />Saques Pendentes ({pendingCount})</Button>
+        <Button id="withdrawals-history" role="tab" aria-selected={view === "history"} variant={view === "history" ? "default" : "outline"} className="h-auto whitespace-normal py-3" onClick={() => setView("history")}><History />Histórico de Pagos/Rejeitados ({historyCount})</Button>
+      </div>
+      <div className="my-4 grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-3" aria-label="Filtros de saques">
+        <label className="text-xs font-bold">País<select aria-label="Filtrar saques por país" className={`${selectClass} mt-1`} value={country} onChange={e => setCountry(e.target.value as WithdrawalFilters["country"])}><option value="">🌐 Todos</option><option value="MZ">🇲🇿 Moçambique</option><option value="BR">🇧🇷 Brasil</option></select></label>
+        <label className="text-xs font-bold">Data inicial<Input aria-label="Data inicial dos saques" type="date" className="mt-1" value={from} onChange={e => setFrom(e.target.value)} /></label>
+        <label className="text-xs font-bold">Data final<Input aria-label="Data final dos saques" type="date" className="mt-1" value={to} onChange={e => setTo(e.target.value)} /></label>
+        {filtered && <Button variant="ghost" size="sm" className="w-fit sm:col-span-3" onClick={() => { setCountry(""); setFrom(""); setTo(""); }}>Limpar filtros</Button>}
+      </div>
+      <div role="tabpanel" aria-labelledby={view === "pending" ? "withdrawals-pending" : "withdrawals-history"}>
+        <p className="mb-3 text-sm text-muted-foreground">{list.length} {list.length === 1 ? "saque encontrado" : "saques encontrados"}</p>
+        {list.length === 0 ? <p className="rounded-xl border border-dashed border-border p-8 text-center text-muted-foreground">Nenhum saque {view === "pending" ? "pendente" : "no histórico"} com estes filtros.</p> : <ul className="space-y-3">{list.map(w => <WithdrawalRow key={w.id} w={w} />)}</ul>}
+      </div>
     </section>
     <section>
       <h2 className="mb-3 font-display text-2xl font-bold">Ranking de parceiros</h2>

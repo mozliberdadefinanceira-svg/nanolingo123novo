@@ -4,7 +4,7 @@ import { LEVELS } from "@/lib/content";
 const now = new Date("2026-11-28T12:00:00Z"), zone = "Africa/Maputo";
 const base: Student = { id: "e7831753-11cf-470f-8d17-e1ee79666610", name: "João", contact: "+258841234567", country: "MZ", createdAt: "2026-11-26T12:00:00Z", lastAccessAt: "2026-11-28T09:00:00Z", lastPracticeDay: "2026-11-27", fullAccess: false, progress: { examsPassed: [], topicsDone: [] } };
 const other: Student = { ...base, id: "2ef7cb0b-f43b-4dc0-a173-9122f906f9c1", name: "Ana", contact: "ana@example.com", country: "BR", lastAccessAt: "2026-11-27T12:00:00Z", fullAccess: true, progress: { examsPassed: [1], topicsDone: LEVELS.find(l => l.n === 1)?.topics.map(t => t.id) ?? [] } };
-const filters = { q: "", country: "", classe: "", status: "" };
+const filters = { q: "", country: "", classe: "", status: "", created: "" };
 describe("administration rules", () => {
   it("counts all registered students", () => expect(studentSummary([base, other], now, zone).total).toBe(2));
   it("counts only actual visits today, not yesterday's practice", () => expect(studentSummary([base, other], now, zone).active).toBe(1));
@@ -19,7 +19,13 @@ describe("administration rules", () => {
   it("filters countries", () => expect(filterStudents([base, other], { ...filters, country: "BR" }, now, zone).map(s => s.name)).toEqual(["Ana"]));
   it("filters Classes", () => expect(filterStudents([base, other], { ...filters, classe: "2" }, now, zone).map(s => s.name)).toEqual(["Ana"]));
   it("filters today's status", () => expect(filterStudents([base, other], { ...filters, status: "today" }, now, zone).map(s => s.name)).toEqual(["João"]));
-  it("combines all filters", () => expect(filterStudents([base, other], { q: "Ana", country: "BR", classe: "2", status: "away" }, now, zone).map(s => s.name)).toEqual(["Ana"]));
+  it("filters accounts created today", () => expect(filterStudents([base, { ...other, createdAt: "2026-11-28T08:00:00Z" }], { ...filters, created: "today" }, now, zone).map(s => s.name)).toEqual(["Ana"]));
+  it("filters accounts created yesterday in the admin's timezone", () => expect(filterStudents([base, { ...other, createdAt: "2026-11-26T22:30:00Z" }], { ...filters, created: "yesterday" }, now, zone).map(s => s.name)).toEqual(["Ana"]));
+  it("filters accounts created this week from Monday", () => {
+    const monday = { ...base, createdAt: "2026-11-23T08:00:00Z" }, sunday = { ...other, createdAt: "2026-11-22T20:00:00Z" };
+    expect(filterStudents([monday, sunday], { ...filters, created: "week" }, now, zone).map(s => s.name)).toEqual(["João"]);
+  });
+  it("combines all filters", () => expect(filterStudents([base, other], { q: "Ana", country: "BR", classe: "2", status: "away", created: "" }, now, zone).map(s => s.name)).toEqual(["Ana"]));
   it("denies non-admins even when signed in", () => expect(() => requireAdminRole(false, false)).toThrow());
   it("fails closed when role verification fails", () => expect(() => requireAdminRole(true, true)).toThrow());
   it("permits a verified admin", () => expect(() => requireAdminRole(true, false)).not.toThrow());
