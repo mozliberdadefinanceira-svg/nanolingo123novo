@@ -390,6 +390,7 @@ export type Database = {
     }
     Functions: {
       admin_partner_finance: { Args: never; Returns: Json }
+      admin_partner_network: { Args: never; Returns: Json }
       admin_students: { Args: never; Returns: Json }
       has_role: {
         Args: {

@@ -5,10 +5,12 @@ import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, Check, Copy, History, Clock3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { getAdminFinance, recordCashWithdrawal, reviewWithdrawal, type AdminFinance } from "@/lib/partners.functions";
+import { AdminTabs } from "@/components/AdminTabs";
+import { getAdminFinance, getPartnerNetwork, type PartnerNetwork, recordCashWithdrawal, reviewWithdrawal, type AdminFinance } from "@/lib/partners.functions";
 import { cleanPixKey, filterWithdrawals, localMzNumber, money, PIX_KEY_TYPES, WITHDRAW_REJECTIONS, type Currency, type PixKeyType, type WithdrawalFilters } from "@/lib/partners";
 
 const financeQuery = queryOptions({ queryKey: ["admin-finance"], queryFn: () => getAdminFinance(), staleTime: 0 });
+const networkQuery = queryOptions({ queryKey: ["admin-partner-network"], queryFn: () => getPartnerNetwork(), staleTime: 0 });
 export const Route = createFileRoute("/_authenticated/administracao_/parceiros")({
   head: () => ({ meta: [
     { title: "Parceiros e caixa — Administração NanoLingo" },
@@ -17,7 +19,7 @@ export const Route = createFileRoute("/_authenticated/administracao_/parceiros")
     { property: "og:description", content: "Gestão financeira de parceiros do NanoLingo." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
   ] }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(financeQuery),
+  loader: ({ context }) => Promise.all([context.queryClient.ensureQueryData(financeQuery), context.queryClient.ensureQueryData(networkQuery)]),
   pendingComponent: () => <p role="status" className="p-8 text-center text-muted-foreground">A carregar caixa…</p>,
   errorComponent: ({ error }) => <p role="alert" className="p-8 text-center">{error instanceof Error ? error.message : "Erro."}</p>,
   component: Finance,
@@ -78,6 +80,24 @@ function WithdrawalRow({ w }: { w: AdminFinance["withdrawals"][number] }) {
   </li>;
 }
 
+const PLAN: Record<string, string> = { free: "Grátis", basic: "Básico", advanced: "Avançado" };
+function NetworkSection() {
+  const { data } = useSuspenseQuery(networkQuery);
+  const total = data.reduce((n, p) => n + p.invited.length, 0);
+  return <section aria-labelledby="network-title">
+    <h2 id="network-title" className="font-display text-2xl font-bold">Rede de parceria</h2>
+    <p className="mb-3 text-sm text-muted-foreground">{data.length} parceiros · {total} contas convidadas</p>
+    {data.length === 0 ? <p className="rounded-xl border border-dashed border-border p-8 text-center text-muted-foreground">Ainda nenhum parceiro convidou contas.</p> :
+    <div className="space-y-2">{data.map((p: PartnerNetwork[number]) => <details key={p.id} className="rounded-xl border border-border bg-card p-4">
+      <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 font-bold"><span>{p.country === "BR" ? "🇧🇷" : "🇲🇿"} {p.name || "Parceiro"}</span><span className="text-sm text-primary">{p.invited.length} convidados</span></summary>
+      <ul className="mt-3 divide-y divide-border text-sm">{p.invited.map((c, i) => <li key={i} className="py-2">
+        <p className="flex flex-wrap justify-between gap-2"><span className="font-semibold">{c.country === "BR" ? "🇧🇷" : "🇲🇿"} {c.name || "Sem nome"}</span><span className="text-xs text-muted-foreground">{new Date(c.joinedAt).toLocaleDateString("pt-PT")} · Plano {PLAN[c.plan] ?? c.plan}</span></p>
+        {c.sub.length > 0 && <p className="mt-1 pl-4 text-xs text-muted-foreground">↳ 2º nível: {c.sub.map(x => x.name || "Sem nome").join(", ")}</p>}
+      </li>)}</ul>
+    </details>)}</div>}
+  </section>;
+}
+
 function Finance() {
   const { data } = useSuspenseQuery(financeQuery);
   const [view, setView] = useState<WithdrawalFilters["view"]>("pending");
@@ -90,8 +110,10 @@ function Finance() {
   const filtered = !!country || !!from || !!to;
   const selectClass = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring";
   return <main className="mx-auto max-w-5xl space-y-6 p-5">
-    <div className="flex items-center justify-between gap-3"><h1 className="font-display text-3xl font-bold">Parceiros e caixa</h1><Button variant="outline" asChild><Link to="/administracao" search={{ q: "", country: "", classe: "", status: "", created: "" }}><ArrowLeft />Administração</Link></Button></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><AdminTabs active="partners" /><Button variant="outline" asChild><Link to="/definicoes"><ArrowLeft />Aplicativo</Link></Button></div>
+    <h1 className="font-display text-3xl font-bold">Saldo e caixa</h1>
     <div className="grid gap-4 lg:grid-cols-2"><CashCard c="MZN" row={data.cash.MZN} /><CashCard c="BRL" row={data.cash.BRL} /></div>
+    <NetworkSection />
     <section aria-labelledby="withdrawals-title">
       <h2 id="withdrawals-title" className="mb-3 font-display text-2xl font-bold">Saques dos parceiros</h2>
       <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="Estado dos saques">

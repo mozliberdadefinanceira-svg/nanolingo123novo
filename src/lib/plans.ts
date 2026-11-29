@@ -46,3 +46,11 @@ export function daysLeft(expiresAt: string | null, now: Date) {
   if (!expiresAt) return null;
   return Math.max(0, Math.ceil((new Date(expiresAt).getTime() - now.getTime()) / 86_400_000));
 }
+
+/** Shows the start of a Pix copy-and-paste code and masks the rest. */
+export function maskPixCode(code: string, visible = 18) {
+  const c = code.trim();
+  return c.length <= visible ? c : `${c.slice(0, visible)}••••••••`;
+}
+/** Checkout country follows the chosen method: Pix is paid in Brazil, mobile money in Mozambique. */
+export const countryForMethod = (m: Method): "MZ" | "BR" => (m === "pix" ? "BR" : "MZ");

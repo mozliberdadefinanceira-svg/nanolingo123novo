@@ -67,3 +67,11 @@ export const recordCashWithdrawal = createServerFn({ method: "POST" }).middlewar
   if (error) throw new Error("Não foi possível registar a retirada.");
   return { ok: true };
 });
+
+export type PartnerNetwork = { id: string; name: string; country: string; invited: { name: string; country: string; joinedAt: string; plan: string; sub: { name: string; joinedAt: string }[] }[] }[];
+export const getPartnerNetwork = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  await admin(context);
+  const { data, error } = await context.supabase.rpc("admin_partner_network");
+  if (error) throw new Error("Não foi possível carregar a rede de parceiros.");
+  return (data ?? []) as unknown as PartnerNetwork;
+});

@@ -57,6 +57,13 @@
       "when": 1795972913067,
       "tag": "0007_partners_commissions_withdrawals_plan_expiry",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795985600793,
+      "tag": "0008_admin_partner_network",
+      "breakpoints": true
     }
   ]
 }

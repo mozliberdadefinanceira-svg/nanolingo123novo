@@ -6,8 +6,9 @@ import { countryOf } from "@/lib/account";
 import { flushAndForget } from "@/lib/cloud-sync";
 import { Shell } from "@/components/Shell";
 import { MicCheck } from "@/components/MicCheck";
-import { T, type Locale } from "@/lib/content";
-import { useProgress, update, DEFAULT } from "@/lib/progress";
+import { T, LEVELS, gradeName, topicLabel, type Locale } from "@/lib/content";
+import { studentClass } from "@/lib/admin";
+import { useProgress, update } from "@/lib/progress";
 import { Button } from "@/components/ui/button";
 import { guidanceVoiceOn } from "@/lib/guidance";
 
@@ -23,7 +24,7 @@ export const Route = createFileRoute("/_authenticated/definicoes")({
   component: Settings,
 });
 
-function Account() {
+function Account({ part }: { part: "profile" | "exit" }) {
   const nav = useNavigate();
   const queryClient = useQueryClient();
   const [me, setMe] = useState<{ name: string; country: string; contact: string } | null>(null);
@@ -50,14 +51,43 @@ function Account() {
     finally { setLeaving(false); }
   }
   const c = me ? countryOf(me.country) : null;
-  return (
-    <section className="mb-8 rounded-2xl border-2 border-border bg-card p-4">
-      <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">A minha conta</p>
-      <p className="mt-1 font-display text-xl font-bold">{me?.name || "…"}</p>
-      <p className="text-sm text-muted-foreground">{c ? `${c.flag} ${c.name} · ${me?.contact}` : ""}</p>
-      <p className="mt-2 text-xs text-muted-foreground">☁️ O teu progresso é guardado na nuvem e volta quando entrares noutro aparelho.</p>
-      <Button variant="ghost" disabled={leaving} onClick={() => void signOut()} className="mt-3 text-sm font-bold text-destructive">{leaving ? "A guardar e sair…" : "Sair da conta"}</Button>
+  if (part === "exit") return (
+    <section className="mt-10 border-t border-border pt-6">
+      <Button variant="outline" disabled={leaving} onClick={() => void signOut()} className="w-full font-bold text-destructive">{leaving ? "A guardar e sair…" : "Sair da conta"}</Button>
       {exitError && <p role="alert" className="mt-2 text-sm text-destructive">{exitError}</p>}
+    </section>
+  );
+  return (
+    <section className="mb-6 flex items-center gap-4 rounded-2xl border-2 border-border bg-card p-4">
+      <span className="grid size-14 shrink-0 place-items-center rounded-full bg-primary font-display text-2xl font-bold text-primary-foreground">{(me?.name || "?").trim().charAt(0).toUpperCase()}</span>
+      <div className="min-w-0">
+        <p className="truncate font-display text-xl font-bold">{me?.name || "…"}</p>
+        <p className="break-all text-sm text-muted-foreground">{me?.contact}</p>
+        <p className="text-xs text-muted-foreground">{c ? `${c.flag} ${c.name} · ☁️ progresso guardado na nuvem` : ""}</p>
+      </div>
+    </section>
+  );
+}
+
+function Classes() {
+  const p = useProgress();
+  const current = studentClass({ examsPassed: p.examsPassed ?? [], topicsDone: p.topicsDone ?? [] });
+  const level = LEVELS.find(l => l.n === current);
+  const topic = level?.topics.find(t => !(p.topicsDone ?? []).includes(t.id)) ?? level?.topics.at(-1);
+  return (
+    <section className="mb-8">
+      <h2 className="mb-2 font-bold">As classes</h2>
+      <div className="mb-3 rounded-2xl border-2 border-primary bg-primary/10 p-4">
+        <p className="text-xs font-bold uppercase tracking-wide text-primary">Estás aqui</p>
+        <p className="font-display text-lg font-bold">{gradeName(current, p.locale)} · {level?.title}</p>
+        {topic && <p className="text-sm text-muted-foreground">{topic.emoji} {topicLabel(topic)}</p>}
+      </div>
+      <ol className="grid grid-cols-2 gap-2 sm:grid-cols-5">{LEVELS.map(l => {
+        const done = (p.examsPassed ?? []).includes(l.n), on = l.n === current;
+        return <li key={l.n} className={`rounded-xl border p-2 text-center text-xs ${on ? "border-primary bg-primary/10 font-bold" : done ? "border-border bg-secondary" : "border-border bg-card text-muted-foreground"}`}>
+          <p className="font-bold">{done ? "✅ " : on ? "📍 " : "🔒 "}{gradeName(l.n, p.locale)}</p><p className="truncate">{l.title}</p>
+        </li>;
+      })}</ol>
     </section>
   );
 }
@@ -67,7 +97,8 @@ function Settings() {
   return (
     <Shell>
       <h1 className="mb-6 font-display text-3xl font-bold">Definições</h1>
-      <Account />
+      <Account part="profile" />
+      <Classes />
       <h2 className="mb-2 font-bold">Idioma de apoio</h2>
       <div className="space-y-2">
         {(["mz", "br"] as Locale[]).map((l) => (
@@ -91,16 +122,13 @@ function Settings() {
       <MicCheck lang="en-US" />
       <Link to="/planos" className="mt-6 block border-t border-border py-4 font-bold text-primary">💳 Planos e pagamento</Link>
       <Link to="/convidar" className="mt-6 block border-t border-border py-4 font-bold text-primary">🎁 Convidar amigos</Link>
-      <Link to="/parceiros" className="block border-t border-border py-4 font-bold text-primary">🤝 Parceiros e comissões</Link>
       <Link to="/voz" className="block block border-t border-border py-4 font-bold text-primary">🎙️ Cápsula da Minha Voz · antes e depois</Link>
       <div className="mt-8 rounded-2xl bg-secondary p-4">
         <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Inglês da trilha</p>
         <p className="mt-1 font-bold">🇺🇸 Inglês americano</p>
         <p className="text-sm text-muted-foreground">Áudios e expressões priorizam o inglês dos Estados Unidos.</p>
       </div>
-      <p className="mt-6 text-sm text-muted-foreground">O teu progresso fica neste aparelho e na tua conta na nuvem.</p>
-      <button onClick={() => confirm("Apagar todo o progresso?") && update(() => ({ ...DEFAULT, locale: p.locale }))}
-        className="mt-3 rounded-2xl border-2 border-destructive px-4 py-3 font-bold text-destructive">Recomeçar do zero</button>
+      <Account part="exit" />
     </Shell>
   );
 }
