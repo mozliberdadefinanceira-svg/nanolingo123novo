@@ -5,7 +5,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { COUNTRIES, authPassword, countryOf, limitNationalPhone, maxPhoneDigits, phoneLogin } from "@/lib/account";
 import { authFormSchema } from "@/lib/auth-validation";
 import { activateLocalAccount } from "@/lib/local-account";
-import { Mascot } from "@/components/Mentor";
 import { update } from "@/lib/progress";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,12 +29,9 @@ type Stage = "country" | "details";
 
 function CloudSyncNote() {
   return (
-    <div className="mt-5 flex items-start gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4" role="status">
-      <Cloud className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-      <div>
-        <p className="text-sm font-bold text-primary">Sincronização na nuvem ativa</p>
-        <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">O teu progresso fica guardado e acompanha-te nos teus aparelhos.</p>
-      </div>
+    <div className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-primary/5 px-3 py-2 text-center" role="status">
+      <Cloud className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+      <p className="text-xs font-semibold text-muted-foreground">Progresso guardado e sincronizado na nuvem.</p>
     </div>
   );
 }
@@ -104,64 +100,57 @@ function AuthPage() {
     finally { setBusy(false); }
   }
 
-  const tab = (on: boolean) => `flex-1 rounded-xl py-2.5 text-sm font-bold ${on ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`;
+  const tab = (on: boolean) => `h-8 flex-1 rounded-lg text-xs font-bold ${on ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`;
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center bg-background px-5 py-8">
-      <div className="mb-6">
-        <p className="font-display text-4xl font-bold text-primary">NanoLingo</p>
-        <p className="mt-1 text-sm font-semibold text-muted-foreground">A tua voz. O teu inglês. O teu progresso.</p>
+    <main className="mx-auto flex h-dvh max-h-dvh max-w-md flex-col justify-center overflow-hidden bg-background px-4 py-3">
+      <div className="mb-3 text-center">
+        <p className="font-display text-3xl font-bold leading-none text-primary">NanoLingo</p>
+        <p className="mt-1 text-xs font-semibold text-muted-foreground">A tua voz. O teu inglês. O teu progresso.</p>
       </div>
-      {refCode && mode === "signup" && <p role="status" className="mb-4 rounded-2xl bg-secondary px-4 py-3 text-sm font-semibold text-secondary-foreground">🎁 Foste convidado por um amigo (código {refCode}).</p>}
-      <div className="mb-8 flex flex-col items-center gap-4 py-4 text-center">
-        <Mascot crop="full" className="h-60 w-48" />
-        <div className="max-w-xs"><p className="font-display text-xl font-bold text-primary">Vamos escrever a tua história?</p><p className="mt-2 text-sm text-muted-foreground">O meu caderno e eu estamos contigo.</p></div>
-      </div>
-
+      {refCode && mode === "signup" && <p role="status" className="mb-3 rounded-xl bg-secondary px-3 py-2 text-center text-xs font-semibold text-secondary-foreground">🎁 Convite de um amigo · {refCode}</p>}
       {stage === "country" ? (
-        <section aria-labelledby="country-title" className="rounded-3xl border-2 border-border bg-card p-5">
-          <p className="mb-2 text-xs font-bold uppercase tracking-widest text-primary">Primeiro passo</p>
-          <h1 id="country-title" className="font-display text-3xl font-bold">Escolhe o teu país</h1>
-          <p className="mb-5 mt-2 text-sm leading-relaxed text-muted-foreground">Assim acertamos o teu português e o indicativo do celular.</p>
-          <div className="grid grid-cols-2 gap-3">
+        <section aria-labelledby="country-title" className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+          <p className="mb-1 text-center text-[11px] font-bold uppercase tracking-widest text-primary">Primeiro passo</p>
+          <h1 id="country-title" className="text-center font-display text-2xl font-bold">Escolha o seu país</h1>
+          <p className="mb-4 mt-1 text-center text-xs text-muted-foreground">Personalizamos o português e o indicativo.</p>
+          <div className="grid grid-cols-2 gap-2.5">
             {COUNTRIES.map((k) => (
               <button
                 key={k.code}
                 type="button"
                 aria-label={`Escolher ${k.name}`}
                 onClick={() => chooseCountry(k.code)}
-                className="group flex min-h-32 flex-col items-center justify-center rounded-2xl border-2 border-border bg-background p-3 text-center transition-all hover:-translate-y-0.5 hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="group flex min-h-20 flex-col items-center justify-center rounded-xl border border-border bg-background px-2 py-2.5 text-center transition-all hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <span className="text-4xl transition-transform group-hover:scale-110" aria-hidden="true">{k.flag}</span>
-                <span className="mt-2 text-sm font-bold leading-tight">{k.name}</span>
-                <span className="mt-1 text-xs font-semibold text-muted-foreground">+{k.dial}</span>
+                <span className="text-2xl transition-transform group-hover:scale-110" aria-hidden="true">{k.flag}</span>
+                <span className="mt-1 text-xs font-bold leading-tight">{k.name}</span>
+                <span className="mt-0.5 text-[11px] font-semibold text-muted-foreground">+{k.dial}</span>
               </button>
             ))}
           </div>
         </section>
       ) : (
         <>
-          <button type="button" onClick={() => { setStage("country"); setError(""); }} className="mb-3 flex w-fit items-center gap-2 rounded-xl px-2 py-2 text-sm font-bold text-primary hover:bg-primary/5">
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Mudar país
-          </button>
-          <div className="mb-4 flex items-center gap-3 rounded-2xl bg-secondary px-4 py-3">
-            <span className="text-3xl" aria-hidden="true">{c.flag}</span>
-            <div><p className="font-bold">{c.name}</p><p className="text-xs font-semibold text-muted-foreground">Indicativo +{c.dial}</p></div>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <button type="button" onClick={() => { setStage("country"); setError(""); }} className="flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-bold text-primary hover:bg-primary/5">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Mudar país
+            </button>
+            <p className="flex items-center gap-1.5 rounded-lg bg-secondary px-2.5 py-1.5 text-xs font-bold text-secondary-foreground"><span aria-hidden="true">{c.flag}</span>{c.name} <span className="font-semibold text-muted-foreground">+{c.dial}</span></p>
           </div>
-          <h1 className="mb-1 font-display text-2xl font-bold">{mode === "signup" ? "Agora, os teus dados" : "Bem-vindo de volta!"}</h1>
-          <p className="mb-4 text-sm text-muted-foreground">{mode === "signup" ? "Começa pelo teu nome." : "Entra para continuar de onde paraste."}</p>
-          <form onSubmit={submit} noValidate className="space-y-4 rounded-3xl border-2 border-border bg-card p-5">
+          <h1 className="mb-2 text-center font-display text-xl font-bold leading-tight">{mode === "signup" ? "Cria a tua conta" : "Bem-vindo de volta!"}</h1>
+          <form onSubmit={submit} noValidate className="space-y-1.5 rounded-2xl border border-border bg-card p-2.5 shadow-sm">
             {mode === "signup" && (
-              <div className="space-y-1.5"><Label htmlFor="name">O teu nome</Label><Input id="name" required maxLength={80} autoComplete="name" autoFocus value={name} onChange={(e) => setName(e.target.value)} className="h-11" /></div>
+              <div className="space-y-1"><Label htmlFor="name" className="text-xs">O teu nome</Label><Input id="name" required maxLength={80} autoComplete="name" autoFocus value={name} onChange={(e) => setName(e.target.value)} className="h-9" /></div>
             )}
-            <div className="flex gap-1 rounded-2xl bg-muted p-1" role="group" aria-label="Entrar com">
+            <div className="flex gap-1 rounded-xl bg-muted p-1" role="group" aria-label="Entrar com">
               <button type="button" className={tab(method === "phone")} aria-pressed={method === "phone"} onClick={() => { setMethod("phone"); setContact(""); setError(""); }}>📱 Celular</button>
               <button type="button" className={tab(method === "email")} aria-pressed={method === "email"} onClick={() => { setMethod("email"); setContact(""); setError(""); }}>✉️ E-mail</button>
             </div>
             {method === "phone" ? (
-              <div className="space-y-1.5">
-                <Label htmlFor="contact">Número de celular</Label>
+              <div className="space-y-1">
+                <Label htmlFor="contact" className="text-xs">Número de celular</Label>
                 <div className="flex items-center gap-2">
-                  <span className="flex h-11 shrink-0 items-center gap-1.5 rounded-md border border-input bg-muted px-3 text-sm font-bold" aria-label={`${c.name}, indicativo mais ${c.dial}`}><span aria-hidden="true">{c.flag}</span> +{c.dial}</span>
+                  <span className="flex h-9 shrink-0 items-center gap-1 rounded-md border border-input bg-muted px-2 text-xs font-bold" aria-label={`${c.name}, indicativo mais ${c.dial}`}><span aria-hidden="true">{c.flag}</span> +{c.dial}</span>
                   <Input
                     id="contact"
                     required
@@ -174,28 +163,28 @@ function AuthPage() {
                     value={contact}
                     onChange={(e) => setContact(limitNationalPhone(e.target.value, c))}
                     onPaste={(e) => { e.preventDefault(); setContact(limitNationalPhone(e.clipboardData.getData("text"), c)); }}
-                    className="h-11 min-w-0"
+                    className="h-9 min-w-0"
                   />
                 </div>
-                <p id="phone-help" className="text-xs font-semibold text-muted-foreground">{c.phoneLengths.join(" ou ")} dígitos, sem o +{c.dial} · {contact.length}/{phoneLimit}</p>
+                <p id="phone-help" className="text-[11px] font-semibold text-muted-foreground">{c.phoneLengths.join(" ou ")} dígitos, sem o +{c.dial} · {contact.length}/{phoneLimit}</p>
               </div>
             ) : (
-              <div className="space-y-1.5"><Label htmlFor="contact">E-mail</Label><Input id="contact" required maxLength={255} type="email" autoComplete="email" value={contact} onChange={(e) => setContact(e.target.value)} className="h-11" /></div>
+              <div className="space-y-1"><Label htmlFor="contact" className="text-xs">E-mail</Label><Input id="contact" required maxLength={255} type="email" autoComplete="email" value={contact} onChange={(e) => setContact(e.target.value)} className="h-9" /></div>
             )}
-            <div className="space-y-1.5"><Label htmlFor="password">Palavra-passe</Label>
-              <div className="relative"><Input id="password" required type={showPw ? "text" : "password"} autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} className="h-11 pr-12" />
-                <button type="button" onClick={() => setShowPw(!showPw)} aria-label={showPw ? "Ocultar palavra-passe" : "Mostrar palavra-passe"} className="absolute inset-y-0 right-0 grid w-11 place-items-center text-muted-foreground">{showPw ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}</button></div></div>
+            <div className="space-y-1"><Label htmlFor="password" className="text-xs">Palavra-passe</Label>
+              <div className="relative"><Input id="password" required type={showPw ? "text" : "password"} autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} className="h-9 pr-10" />
+                <button type="button" onClick={() => setShowPw(!showPw)} aria-label={showPw ? "Ocultar palavra-passe" : "Mostrar palavra-passe"} className="absolute inset-y-0 right-0 grid w-10 place-items-center text-muted-foreground">{showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div></div>
             {mode === "signup" && (
-              <div className="space-y-1.5"><Label htmlFor="confirm">Confirmar palavra-passe</Label><Input id="confirm" required type={showPw ? "text" : "password"} autoComplete="new-password" value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} className="h-11" />
-                {confirmPw && confirmPw !== password && <p className="text-xs font-semibold text-destructive">Ainda não são iguais.</p>}</div>
+              <div className="space-y-1"><Label htmlFor="confirm" className="text-xs">Confirmar palavra-passe</Label><Input id="confirm" required type={showPw ? "text" : "password"} autoComplete="new-password" value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} className="h-9" />
+                {confirmPw && confirmPw !== password && <p className="text-[11px] font-semibold text-destructive">Ainda não são iguais.</p>}</div>
             )}
-            {error && <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm font-semibold text-destructive">{error}</p>}
-            <Button type="submit" disabled={busy} className="h-12 w-full text-base font-bold">{busy ? "Um momento…" : mode === "signup" ? "Criar conta" : "Entrar"}</Button>
+            {error && <p role="alert" className="rounded-lg bg-destructive/10 px-2.5 py-2 text-xs font-semibold text-destructive">{error}</p>}
+            <Button type="submit" disabled={busy} className="h-10 w-full text-sm font-bold">{busy ? "Um momento…" : mode === "signup" ? "Criar conta" : "Entrar"}</Button>
           </form>
         </>
       )}
       <CloudSyncNote />
-      <button type="button" onClick={switchMode} className="mt-5 text-center text-sm font-bold text-primary">
+      <button type="button" onClick={switchMode} className="mt-3 h-8 text-center text-xs font-bold text-primary">
         {mode === "signup" ? "Já tenho conta · Entrar" : "Ainda não tenho conta · Criar conta"}
       </button>
     </main>

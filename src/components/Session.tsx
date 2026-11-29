@@ -34,20 +34,20 @@ export function lessonSteps(words: Word[]): Step[] {
 }
 export const drillSteps = (words: Word[]) => shuffle(words.flatMap((w) => [step("listen", w), step("inverted", w)]));
 
-function LanguageCue({ lang }: { lang: string }) {
+function LanguageCue({ lang, compact = false }: { lang: string; compact?: boolean }) {
   const english = lang.toLowerCase().startsWith("en");
   const flag = english ? "🇺🇸" : lang === "pt-BR" ? "🇧🇷" : "🇲🇿";
   return (
-    <div role="status" className="flex items-center gap-2 rounded-2xl border-2 border-accent bg-accent px-5 py-2.5 text-accent-foreground shadow-[var(--shadow-pop)]">
-      <span className="text-2xl" aria-hidden="true">{flag}</span>
-      <span className="font-display text-xl font-extrabold uppercase tracking-wide">{english ? "Fale em Inglês" : "Fale em Português"}</span>
-      <Mic className="h-5 w-5" aria-hidden="true" />
+    <div role="status" className={compact ? "flex items-center gap-1.5 rounded-xl border border-accent bg-accent px-2.5 py-1.5 text-accent-foreground" : "flex items-center gap-2 rounded-2xl border-2 border-accent bg-accent px-5 py-2.5 text-accent-foreground shadow-[var(--shadow-pop)]"}>
+      <span className={compact ? "text-base" : "text-2xl"} aria-hidden="true">{flag}</span>
+      <span className={compact ? "font-display text-sm font-extrabold uppercase tracking-wide" : "font-display text-xl font-extrabold uppercase tracking-wide"}>{english ? "Fale em Inglês" : "Fale em Português"}</span>
+      <Mic className={compact ? "h-4 w-4" : "h-5 w-5"} aria-hidden="true" />
     </div>
   );
 }
 
 /** practice: what to say, so the offline recorder can take over when recognition can't run here. */
-export function MicButton({ lang, onResult, disabled, answer, practice, autoStart = 0, onListening, onSilence }: { autoStart?: number; onListening?: (value: boolean) => void; onSilence?: (error: string) => void; lang: string; onResult: (alts: string[]) => void; disabled?: boolean; answer?: string | undefined; practice?: PracticeTarget | undefined }) {
+export function MicButton({ lang, onResult, disabled, answer, practice, autoStart = 0, onListening, onSilence, compact = false }: { autoStart?: number; onListening?: (value: boolean) => void; onSilence?: (error: string) => void; lang: string; onResult: (alts: string[]) => void; disabled?: boolean; answer?: string | undefined; practice?: PracticeTarget | undefined; compact?: boolean }) {
   const voice = useVoiceCapture();
   const on = voice.on;
   const [typed, setTyped] = useState("");
@@ -88,11 +88,11 @@ export function MicButton({ lang, onResult, disabled, answer, practice, autoStar
     return () => { active = false; clearTimeout(delay); voice.abort(); };
   }, [autoStart, ready, kb, disabled, offline, supported, lang]);
   if (!ready)
-    return <div className="flex flex-col items-center gap-3"><LanguageCue lang={lang} /><p className="rounded-2xl bg-muted px-5 py-3 text-sm font-semibold text-muted-foreground">A preparar o microfone…</p></div>;
+    return <div className="flex flex-col items-center gap-3"><LanguageCue lang={lang} compact={compact} /><p className="rounded-2xl bg-muted px-5 py-3 text-sm font-semibold text-muted-foreground">A preparar o microfone…</p></div>;
   if (practice && !kb && !disabled && (!supported || offline))
     return (
       <div className="flex w-full max-w-sm flex-col items-center gap-3">
-        <LanguageCue lang={lang} />
+        <LanguageCue lang={lang} compact={compact} />
         <p className="text-center text-sm font-semibold text-muted-foreground">{offline ? "📴 Sem internet — a prática de voz continua offline." : "Este navegador não reconhece voz — pratica com a gravação."}</p>
         <OfflinePractice {...practice} />
         <button onClick={() => { keyboardPreferred = true; setKb(true); }} className="flex items-center gap-1 text-xs text-muted-foreground underline"><Keyboard className="h-3 w-3" />Usar teclado</button>
@@ -101,7 +101,7 @@ export function MicButton({ lang, onResult, disabled, answer, practice, autoStar
   if (!supported || kb)
     return (
       <div className="flex w-full flex-col items-center gap-3">
-        <LanguageCue lang={lang} />
+        <LanguageCue lang={lang} compact={compact} />
         <form className="flex w-full max-w-sm gap-2" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) { onResult([typed.trim()]); setTyped(""); } }}>
           <input autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Escreve o que dirias…" aria-label="Resposta escrita"
             className="min-w-0 flex-1 rounded-2xl border-2 border-border bg-card px-4 py-3 text-lg outline-none focus:border-primary" />
@@ -110,8 +110,8 @@ export function MicButton({ lang, onResult, disabled, answer, practice, autoStar
       </div>
     );
   return (
-    <div className="flex flex-col items-center gap-3">
-      <LanguageCue lang={lang} />
+    <div className={compact ? "flex flex-col items-center gap-1.5" : "flex flex-col items-center gap-3"}>
+      <LanguageCue lang={lang} compact={compact} />
       <button
         disabled={disabled}
         onClick={async () => {
@@ -119,31 +119,31 @@ export function MicButton({ lang, onResult, disabled, answer, practice, autoStar
           const r = await voice.capture(lang);
           if (r.length) onResult(r);
         }}
-        className={`grid h-24 w-24 place-items-center rounded-full text-primary-foreground shadow-[var(--shadow-pop)] transition active:scale-95 disabled:opacity-40 ${on ? "animate-pulse bg-accent" : "bg-primary"}`}
+        className={`grid ${compact ? "h-16 w-16" : "h-24 w-24"} place-items-center rounded-full text-primary-foreground shadow-[var(--shadow-pop)] transition active:scale-95 disabled:opacity-40 ${on ? "animate-pulse bg-accent" : "bg-primary"}`}
         aria-label="Falar"
       >
-        <Mic className="h-11 w-11" />
+        <Mic className={compact ? "h-7 w-7" : "h-11 w-11"} />
       </button>
-      <span className="text-sm font-semibold text-muted-foreground">{on ? (voice.ready ? "🎙️ Ouvindo… fala agora" : "🎙️ A abrir o microfone…") : "Toca no microfone e fala"}</span>
-      <VoiceLive on={on} ready={voice.ready} speaking={voice.speaking} interim={voice.interim} message={voice.message} error={voice.error} answer={answer} practice={practice} onKeyboard={() => { keyboardPreferred = true; setKb(true); }} />
-      <button onClick={() => { keyboardPreferred = true; setKb(true); }} className="flex items-center gap-1 text-xs text-muted-foreground underline"><Keyboard className="h-3 w-3" />Usar teclado</button>
+      <span className={compact ? "text-[11px] font-semibold text-muted-foreground" : "text-sm font-semibold text-muted-foreground"}>{on ? (voice.ready ? "🎙️ Ouvindo… fala agora" : "🎙️ A abrir o microfone…") : "Toca no microfone e fala"}</span>
+      <VoiceLive compact={compact} on={on} ready={voice.ready} speaking={voice.speaking} interim={voice.interim} message={voice.message} error={voice.error} answer={answer} practice={practice} onKeyboard={() => { keyboardPreferred = true; setKb(true); }} />
+      <button onClick={() => { keyboardPreferred = true; setKb(true); }} className={`flex items-center gap-1 ${compact ? "text-[10px]" : "text-xs"} text-muted-foreground underline`}><Keyboard className="h-3 w-3" />Usar teclado</button>
     </div>
   );
 }
 
-function AudioBtns({ text, lang }: { text: string; lang: string }) {
+function AudioBtns({ text, lang, compact = false }: { text: string; lang: string; compact?: boolean }) {
   return (
-    <div className="flex justify-center gap-3">
-      <Button variant="secondary" onClick={() => speak(text, { lang })} className="rounded-2xl font-semibold"><Volume2 className="h-5 w-5" />Ouvir</Button>
-      <Button variant="secondary" onClick={() => speak(text, { slow: true, lang })} className="rounded-2xl font-semibold"><Snail className="h-5 w-5" />Lento</Button>
+    <div className={compact ? "flex justify-center gap-2" : "flex justify-center gap-3"}>
+      <Button variant="secondary" onClick={() => speak(text, { lang })} className={compact ? "h-8 rounded-xl px-3 text-xs font-semibold" : "rounded-2xl font-semibold"}><Volume2 className={compact ? "h-4 w-4" : "h-5 w-5"} />Ouvir</Button>
+      <Button variant="secondary" onClick={() => speak(text, { slow: true, lang })} className={compact ? "h-8 rounded-xl px-3 text-xs font-semibold" : "rounded-2xl font-semibold"}><Snail className={compact ? "h-4 w-4" : "h-5 w-5"} />Lento</Button>
     </div>
   );
 }
 
 export type SessionResult = { wrongIds: string[]; struggledIds: string[]; correct: number; total: number };
 
-export function Session({ initial, allowHelp = true, requeue = true, timer, supportive = false, handsFree = true, onFinish }: {
-  initial: Step[]; handsFree?: boolean; allowHelp?: boolean; supportive?: boolean; requeue?: boolean; timer?: number; onFinish: (r: SessionResult) => void;
+export function Session({ initial, allowHelp = true, requeue = true, timer, supportive = false, handsFree = true, compact = false, onFinish }: {
+  initial: Step[]; handsFree?: boolean; allowHelp?: boolean; supportive?: boolean; requeue?: boolean; timer?: number; compact?: boolean; onFinish: (r: SessionResult) => void;
 }) {
   const p = useProgress();
   const loc = p.locale;
@@ -369,13 +369,13 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
   }[s.type];
 
   if (gated) return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-6 py-10 text-center" data-hands-free-gate="true">
+    <div className={compact ? "flex min-h-0 flex-1 flex-col items-center justify-center gap-3 py-2 text-center" : "flex flex-1 flex-col items-center justify-center gap-6 py-10 text-center"} data-hands-free-gate="true" data-compact={compact}>
       <Mentor crop="full" emotion="ready" reactionSeed={s.key} />
       <div>
-        <h2 className="font-display text-3xl font-bold">Treino mãos-livres</h2>
-        <p className="mt-2 text-muted-foreground">Eu falo, tu respondes em voz alta. Eu ouço, corrijo e avanço sozinho — sem tocar em nada.</p>
+        <h2 className={compact ? "font-display text-2xl font-bold" : "font-display text-3xl font-bold"}>Treino mãos-livres</h2>
+        <p className={compact ? "mt-1 text-sm text-muted-foreground" : "mt-2 text-muted-foreground"}>Eu falo, tu respondes em voz alta. Eu ouço, corrijo e avanço sozinho — sem tocar em nada.</p>
       </div>
-      <Button size="lg" className="h-auto w-full max-w-sm rounded-2xl py-5 font-display text-xl font-bold" onClick={() => { unlockHandsFree(); if (s) { startedByTap.current = s.key; instruction(); } setStarted(true); }}>
+      <Button size="lg" className={compact ? "h-auto w-full max-w-sm rounded-xl py-3 font-display text-lg font-bold" : "h-auto w-full max-w-sm rounded-2xl py-5 font-display text-xl font-bold"} onClick={() => { unlockHandsFree(); if (s) { startedByTap.current = s.key; instruction(); } setStarted(true); }}>
         <Mic className="h-6 w-6" />Começar
       </Button>
       <p className="text-xs text-muted-foreground">Se o navegador pedir, permite o microfone.</p>
@@ -383,9 +383,9 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
   );
 
   return (
-    <div className="flex flex-1 flex-col" data-hands-free={handsFree} data-word-id={s.word.id} data-step-type={s.type}>
-      <div className="mb-5 flex items-center gap-3">
-        <div className="h-3 flex-1 overflow-hidden rounded-full bg-muted">
+    <div className={compact ? "flex min-h-0 flex-1 flex-col overflow-hidden" : "flex flex-1 flex-col"} data-hands-free={handsFree} data-word-id={s.word.id} data-step-type={s.type} data-compact={compact}>
+      <div className={compact ? "mb-2 flex h-6 shrink-0 items-center gap-2" : "mb-5 flex items-center gap-3"}>
+        <div className={compact ? "h-2 flex-1 overflow-hidden rounded-full bg-muted" : "h-3 flex-1 overflow-hidden rounded-full bg-muted"}>
           <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${(i / queue.length) * 100}%` }} />
         </div>
         <button type="button" onClick={() => toggleFocus(s.word.id)} aria-pressed={isFocused(p, s.word.id)}
@@ -397,57 +397,59 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
         {timer ? <span className={`w-10 text-right font-display text-lg font-bold ${left <= 3 ? "text-destructive" : ""}`}>{left}s</span> : null}
       </div>
 
-      {!fb && <AudioInstruction auto={false} text={lessonInstruction(s.type, s.word, loc, automatic).map((part) => part.text).join(" ")} onPlay={() => handsFree ? instruction() : speakSequence(lessonInstruction(s.type, s.word, loc))} />}
-      <p className="text-center text-sm font-bold uppercase tracking-wider text-muted-foreground">{prompt}</p>
-      <div className="my-5 flex flex-col items-center gap-3 text-center">
+      {!fb && <AudioInstruction compact={compact} auto={false} text={lessonInstruction(s.type, s.word, loc, automatic).map((part) => part.text).join(" ")} onPlay={() => handsFree ? instruction() : speakSequence(lessonInstruction(s.type, s.word, loc))} />}
+      <p className={compact ? "shrink-0 text-center text-[11px] font-bold uppercase tracking-wide text-muted-foreground" : "text-center text-sm font-bold uppercase tracking-wider text-muted-foreground"}>{prompt}</p>
+      <div className={compact ? "my-2 flex min-h-0 flex-col items-center gap-2 text-center" : "my-5 flex flex-col items-center gap-3 text-center"}>
         {s.type === "sayEn" && (
           <>
-            {s.word.image || s.word.emoji ? <WordVisual word={s.word} /> : null}
-            <div className="w-full overflow-hidden rounded-3xl border-2 border-primary/25 bg-card text-left shadow-[var(--shadow-pop)]">
-              <div className="px-5 py-5">
-                <div className="mb-2 flex items-center justify-between gap-3 text-xs font-extrabold uppercase tracking-widest text-primary">
-                  <span>Em inglês</span><span className="rounded-full bg-secondary px-2.5 py-1 text-secondary-foreground">1 de 2</span>
+            <div className={compact ? "flex w-full items-stretch gap-2" : "contents"}>
+              {s.word.image || s.word.emoji ? <WordVisual word={s.word} size={compact ? "small" : "large"} /> : null}
+              <div className={compact ? "min-w-0 flex-1 overflow-hidden rounded-2xl border border-primary/25 bg-card text-left shadow-sm" : "w-full overflow-hidden rounded-3xl border-2 border-primary/25 bg-card text-left shadow-[var(--shadow-pop)]"}>
+                <div className={compact ? "px-3 py-2" : "px-5 py-5"}>
+                  <div className={compact ? "mb-1 flex items-center justify-between gap-2 text-[10px] font-extrabold uppercase tracking-wide text-primary" : "mb-2 flex items-center justify-between gap-3 text-xs font-extrabold uppercase tracking-widest text-primary"}>
+                    <span>Em inglês</span><span className={compact ? "rounded-full bg-secondary px-2 py-0.5 text-secondary-foreground" : "rounded-full bg-secondary px-2.5 py-1 text-secondary-foreground"}>1 de 2</span>
+                  </div>
+                  <h2 className={`font-display font-bold leading-tight text-primary ${compact ? (s.word.en.length > 34 ? "text-xl" : "text-2xl") : (s.word.en.length > 34 ? "text-3xl" : "text-4xl")}`}>{s.word.en}</h2>
                 </div>
-                <h2 className={`font-display font-bold leading-tight text-primary ${s.word.en.length > 34 ? "text-3xl" : "text-4xl"}`}>{s.word.en}</h2>
-              </div>
-              <div className="border-t border-primary/10 bg-secondary px-5 py-4">
-                <p className="text-xs font-extrabold uppercase tracking-widest text-secondary-foreground">Significa em português</p>
-                <p className="mt-1 font-display text-2xl font-bold text-secondary-foreground">{pt}</p>
+                <div className={compact ? "border-t border-primary/10 bg-secondary px-3 py-2" : "border-t border-primary/10 bg-secondary px-5 py-4"}>
+                  <p className={compact ? "text-[10px] font-extrabold uppercase tracking-wide text-secondary-foreground" : "text-xs font-extrabold uppercase tracking-widest text-secondary-foreground"}>Significa em português</p>
+                  <p className={compact ? "mt-0.5 font-display text-lg font-bold leading-tight text-secondary-foreground" : "mt-1 font-display text-2xl font-bold text-secondary-foreground"}>{pt}</p>
+                </div>
               </div>
             </div>
-            {s.word.note && <p className="w-full rounded-2xl bg-muted px-4 py-3 text-left text-sm text-muted-foreground">💡 {s.word.note}</p>}
-            <PronunciationGuide text={s.word.en} />
+            {s.word.note && <p className={compact ? "w-full rounded-lg bg-muted px-2.5 py-1.5 text-left text-[11px] leading-tight text-muted-foreground" : "w-full rounded-2xl bg-muted px-4 py-3 text-left text-sm text-muted-foreground"}>💡 {s.word.note}</p>}
+            <PronunciationGuide text={s.word.en} compact={compact} />
           </>
         )}
 
         {s.type === "sayPt" && (
           <>
-            <div className="w-full rounded-2xl border border-border bg-card px-5 py-3 text-left">
-              <p className="text-xs font-extrabold uppercase tracking-widest text-muted-foreground">Em inglês</p>
-              <p className="mt-0.5 font-display text-xl font-bold">{s.word.en}</p>
+            <div className={compact ? "w-full rounded-xl border border-border bg-card px-3 py-2 text-left" : "w-full rounded-2xl border border-border bg-card px-5 py-3 text-left"}>
+              <p className={compact ? "text-[10px] font-extrabold uppercase tracking-wide text-muted-foreground" : "text-xs font-extrabold uppercase tracking-widest text-muted-foreground"}>Em inglês</p>
+              <p className={compact ? "mt-0.5 font-display text-lg font-bold" : "mt-0.5 font-display text-xl font-bold"}>{s.word.en}</p>
             </div>
-            <div className="w-full rounded-3xl border-2 border-primary/25 bg-card px-5 py-6 text-left shadow-[var(--shadow-pop)]">
-              <div className="mb-2 flex items-center justify-between gap-3 text-xs font-extrabold uppercase tracking-widest text-primary">
-                <span>Em português</span><span className="rounded-full bg-secondary px-2.5 py-1 text-secondary-foreground">2 de 2</span>
+            <div className={compact ? "w-full rounded-2xl border border-primary/25 bg-card px-3 py-3 text-left shadow-sm" : "w-full rounded-3xl border-2 border-primary/25 bg-card px-5 py-6 text-left shadow-[var(--shadow-pop)]"}>
+              <div className={compact ? "mb-1 flex items-center justify-between gap-2 text-[10px] font-extrabold uppercase tracking-wide text-primary" : "mb-2 flex items-center justify-between gap-3 text-xs font-extrabold uppercase tracking-widest text-primary"}>
+                <span>Em português</span><span className={compact ? "rounded-full bg-secondary px-2 py-0.5 text-secondary-foreground" : "rounded-full bg-secondary px-2.5 py-1 text-secondary-foreground"}>2 de 2</span>
               </div>
-              <p className="font-semibold text-muted-foreground">Agora diz o significado:</p>
-              <h2 className={`mt-1 font-display font-bold leading-tight text-primary ${pt.length > 34 ? "text-3xl" : "text-4xl"}`}>{pt}</h2>
+              <p className={compact ? "text-xs font-semibold text-muted-foreground" : "font-semibold text-muted-foreground"}>Agora diz o significado:</p>
+              <h2 className={`mt-1 font-display font-bold leading-tight text-primary ${compact ? (pt.length > 34 ? "text-xl" : "text-2xl") : (pt.length > 34 ? "text-3xl" : "text-4xl")}`}>{pt}</h2>
             </div>
-            <AudioBtns text={pt} lang={speechLang("pt", loc)} />
+            <AudioBtns text={pt} lang={speechLang("pt", loc)} compact={compact} />
           </>
         )}
 
         {s.type === "listen" && (
           <>
-            <button onClick={() => speak(s.word.en)} className="grid h-28 w-28 place-items-center rounded-3xl border-2 border-primary/20 bg-card shadow-[var(--shadow-pop)]" aria-label="Ouvir expressão em inglês"><Volume2 className="h-12 w-12 text-primary" /></button>
+            <button onClick={() => speak(s.word.en)} className={compact ? "grid h-16 w-16 place-items-center rounded-2xl border border-primary/20 bg-card shadow-sm" : "grid h-28 w-28 place-items-center rounded-3xl border-2 border-primary/20 bg-card shadow-[var(--shadow-pop)]"} aria-label="Ouvir expressão em inglês"><Volume2 className={compact ? "h-8 w-8 text-primary" : "h-12 w-12 text-primary"} /></button>
             <button onClick={() => speak(s.word.en, { slow: true })} className="flex items-center gap-1 text-sm text-muted-foreground"><Snail className="h-4 w-4" />Mais lento</button>
           </>
         )}
 
         {s.type === "inverted" && (
-          <div className="w-full rounded-3xl border-2 border-primary/25 bg-card px-5 py-6 text-left shadow-[var(--shadow-pop)]">
-            <p className="text-xs font-extrabold uppercase tracking-widest text-primary">Em português</p>
-            <h2 className="mt-2 font-display text-4xl font-bold leading-tight">{pt}</h2>
+          <div className={compact ? "w-full rounded-2xl border border-primary/25 bg-card px-3 py-3 text-left shadow-sm" : "w-full rounded-3xl border-2 border-primary/25 bg-card px-5 py-6 text-left shadow-[var(--shadow-pop)]"}>
+            <p className={compact ? "text-[10px] font-extrabold uppercase tracking-wide text-primary" : "text-xs font-extrabold uppercase tracking-widest text-primary"}>Em português</p>
+            <h2 className={compact ? "mt-1 font-display text-2xl font-bold leading-tight" : "mt-2 font-display text-4xl font-bold leading-tight"}>{pt}</h2>
           </div>
         )}
       </div>
@@ -472,13 +474,13 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
         </div>
       )}
 
-      <div className={`${handsFree ? "mt-4" : "mt-auto"} flex flex-col items-center gap-4 pb-4`}>
-        {handsFree && <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-          <Button variant="ghost" size="sm" aria-pressed={automatic} onClick={() => { setAutomatic(!automatic); setListening(false); }}><Mic className="h-4 w-4" />{automatic ? "Mãos-livres ligado" : "Ativar mãos-livres"}</Button>
+      <div className={compact ? "mt-auto flex shrink-0 flex-col items-center gap-1.5 pb-0" : `${handsFree ? "mt-4" : "mt-auto"} flex flex-col items-center gap-4 pb-4`}>
+        {handsFree && <div className={compact ? "flex w-full flex-wrap items-center justify-between gap-1 border-t border-border pt-1.5" : "flex w-full flex-wrap items-center justify-between gap-2 border-t border-border pt-3"}>
+          <Button variant="ghost" size="sm" aria-pressed={automatic} className={compact ? "h-7 px-2 text-[11px]" : undefined} onClick={() => { setAutomatic(!automatic); setListening(false); }}><Mic className="h-4 w-4" />{automatic ? "Mãos-livres ligado" : "Ativar mãos-livres"}</Button>
           {audioProblem && <Button variant="secondary" size="sm" onClick={() => { unlockHandsFree(); instruction(); }}><Volume2 className="h-4 w-4" />Ativar áudio e tentar</Button>}
           {audioProblem && <p role="alert" className="w-full text-sm text-muted-foreground">O áudio ou o microfone não arrancou. Toca para tentar de novo ou permite o microfone no navegador.</p>}
         </div>}
-        <div className={handsFree ? "lesson-voice-stage" : "w-full"}>
+        <div className={handsFree ? "lesson-voice-stage" : "w-full"} data-compact={compact}>
         <Mentor crop={handsFree ? "full" : "avatar"} interactive={handsFree} listening={listening} emotion={mentorEmotion(fb?.ok ?? (miss !== null ? false : null), !tried.current.has(s.key) && !help, combo)} reactionSeed={s.key} />
         {confirm && !fb ? (
           <div className="w-full rounded-3xl border-2 border-primary/30 bg-card p-5">
@@ -491,33 +493,34 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
             </div>
           </div>
         ) : fb ? (
-          <div className={`w-full rounded-3xl border-2 p-5 ${fb.ok ? "border-success/30 bg-success/15" : "border-accent/30 bg-accent/15"}`}>
-            <div className="flex items-center gap-3">
-              <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${fb.ok ? "bg-success text-primary-foreground" : "bg-accent text-accent-foreground"}`}>
-                {fb.ok ? <Check className="h-6 w-6" /> : <X className="h-6 w-6" />}
+          <div className={`w-full ${compact ? "rounded-2xl border p-3" : "rounded-3xl border-2 p-5"} ${fb.ok ? "border-success/30 bg-success/15" : "border-accent/30 bg-accent/15"}`}>
+            <div className={compact ? "flex items-center gap-2" : "flex items-center gap-3"}>
+              <span className={`grid ${compact ? "h-8 w-8" : "h-11 w-11"} shrink-0 place-items-center rounded-full ${fb.ok ? "bg-success text-primary-foreground" : "bg-accent text-accent-foreground"}`}>
+                {fb.ok ? <Check className={compact ? "h-5 w-5" : "h-6 w-6"} /> : <X className={compact ? "h-5 w-5" : "h-6 w-6"} />}
               </span>
               <div className="text-left">
-                <p className="font-display text-2xl font-bold">{fb.ok ? "Muito bem!" : isTeaching ? "Quase lá!" : "Agora já sabes! 💜"}</p>
-                 <p className="text-sm text-muted-foreground">{fb.ok ? "Resposta confirmada" : (s.type === "sayEn" || s.type === "sayPt") ? almost(i) : "Errar faz parte. Esta volta já já para treinares."}</p>
+                <p className={compact ? "font-display text-lg font-bold" : "font-display text-2xl font-bold"}>{fb.ok ? "Muito bem!" : isTeaching ? "Quase lá!" : "Agora já sabes! 💜"}</p>
+                 <p className={compact ? "text-[11px] text-muted-foreground" : "text-sm text-muted-foreground"}>{fb.ok ? "Resposta confirmada" : (s.type === "sayEn" || s.type === "sayPt") ? almost(i) : "Errar faz parte. Esta volta já já para treinares."}</p>
               </div>
             </div>
             {fb.heard && (
-              <div className="mt-4 rounded-2xl bg-card/80 px-4 py-3 text-left">
-                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Você disse:</p>
-                <p className="mt-0.5 font-display text-xl font-bold">“{fb.heard}”</p>
+              <div className={compact ? "mt-2 rounded-xl bg-card/80 px-3 py-2 text-left" : "mt-4 rounded-2xl bg-card/80 px-4 py-3 text-left"}>
+                <p className={compact ? "text-[10px] font-bold uppercase tracking-wide text-muted-foreground" : "text-xs font-bold uppercase tracking-wider text-muted-foreground"}>Você disse:</p>
+                <p className={compact ? "mt-0.5 font-display text-base font-bold" : "mt-0.5 font-display text-xl font-bold"}>“{fb.heard}”</p>
               </div>
             )}
-            {fb.heard && !wantsPt && <VoiceMirror text={s.word.en} />}
-            {!wantsPt && !timer && <details className="mt-3" onToggle={(event) => setCapsuleOpen(event.currentTarget.open)}><summary className="cursor-pointer font-semibold text-primary">🎙️ Guardar a minha voz · antes e depois</summary>{capsuleOpen && <VoiceCapsule key={s.word.id} text={s.word.en} />}</details>}
-            {!fb.ok && fb.heard && <PhoneticDiagnosis target={target} heard={fb.heard} english={!wantsPt} />}
-            {!fb.ok && <WhyBox en={s.word.en} heard={wantsPt ? undefined : fb.heard} />}
-            {!fb.ok && (isTeaching ? <p className="mt-3 text-left text-sm">Resposta: <b>{target}</b></p> : (
-              <div className="mt-3 rounded-2xl border-2 border-success/40 bg-success/10 px-4 py-3 text-left">
-                <p className="text-xs font-bold uppercase tracking-wider text-success">Resposta correta</p>
-                <p className="font-display text-2xl font-bold">{target}</p>
+            {compact && (fb.heard || !fb.ok) && <details className="mt-2 text-left text-xs"><summary className="cursor-pointer font-semibold text-primary">Ver comparação e explicação</summary><div className="mt-2 max-h-32 space-y-2 overflow-y-auto">{fb.heard && !wantsPt && <VoiceMirror text={s.word.en} />}{!fb.ok && fb.heard && <PhoneticDiagnosis target={target} heard={fb.heard} english={!wantsPt} />}{!fb.ok && <WhyBox en={s.word.en} heard={wantsPt ? undefined : fb.heard} />}</div></details>}
+            {!compact && fb.heard && !wantsPt && <VoiceMirror text={s.word.en} />}
+            {!wantsPt && !timer && <details className={compact ? "mt-2 text-xs" : "mt-3"} onToggle={(event) => setCapsuleOpen(event.currentTarget.open)}><summary className="cursor-pointer font-semibold text-primary">🎙️ Guardar a minha voz · antes e depois</summary>{capsuleOpen && <VoiceCapsule key={s.word.id} text={s.word.en} />}</details>}
+            {!compact && !fb.ok && fb.heard && <PhoneticDiagnosis target={target} heard={fb.heard} english={!wantsPt} />}
+            {!compact && !fb.ok && <WhyBox en={s.word.en} heard={wantsPt ? undefined : fb.heard} />}
+            {!fb.ok && (isTeaching ? <p className={compact ? "mt-2 text-left text-xs" : "mt-3 text-left text-sm"}>Resposta: <b>{target}</b></p> : (
+              <div className={compact ? "mt-2 rounded-xl border border-success/40 bg-success/10 px-3 py-2 text-left" : "mt-3 rounded-2xl border-2 border-success/40 bg-success/10 px-4 py-3 text-left"}>
+                <p className={compact ? "text-[10px] font-bold uppercase tracking-wide text-success" : "text-xs font-bold uppercase tracking-wider text-success"}>Resposta correta</p>
+                <p className={compact ? "font-display text-lg font-bold" : "font-display text-2xl font-bold"}>{target}</p>
               </div>
             ))}
-            <Button onClick={next} className="mt-4 h-auto w-full whitespace-normal py-3 font-bold">
+            <Button onClick={next} className={compact ? "mt-2 h-9 w-full whitespace-normal py-2 text-xs font-bold" : "mt-4 h-auto w-full whitespace-normal py-3 font-bold"}>
               {!fb.ok && (isTeaching || automatic) ? "Tentar de novo" : fb.ok && s.type === "sayEn" ? "Agora o significado" : "Continuar"}<ArrowRight className="h-5 w-5" />
             </Button>
           </div>
@@ -545,6 +548,7 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
               onSilence={onSilence}
               onResult={onHeard}
               answer={s.type === "sayEn" ? s.word.en : undefined}
+              compact={compact}
               practice={{ text: target, lang: speechLang(wantsPt ? "pt" : "en", loc), hidden: !isTeaching,
                 // Self-check after comparing with the native audio; a miss reveals the answer as usual.
                 onDone: (ok) => (ok ? answer(true) : answer(false)) }}

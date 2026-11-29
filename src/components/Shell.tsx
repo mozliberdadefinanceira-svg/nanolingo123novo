@@ -5,7 +5,7 @@ import { FirstVisitGuide } from "@/components/FirstVisitGuide";
 import { AdminLink } from "@/components/AdminLink";
 import { PaymentNotice } from "@/components/PaymentNotice";
 
-export function Shell({ children, nav = true }: { children: ReactNode; nav?: boolean }) {
+export function Shell({ children, nav = true, fullScreen = false }: { children: ReactNode; nav?: boolean; fullScreen?: boolean }) {
   const [missingVoice, setMissingVoice] = useState(false);
   useEffect(() => {
     const onVoice = (event: Event) => {
@@ -16,8 +16,8 @@ export function Shell({ children, nav = true }: { children: ReactNode; nav?: boo
   }, []);
   const item = "flex flex-col items-center gap-0.5 text-xs font-semibold text-muted-foreground [&.active]:text-primary";
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col bg-background">
-      <main className="flex flex-1 flex-col px-5 pb-24 pt-6">
+    <div className={fullScreen ? "mx-auto flex h-dvh max-h-dvh max-w-md flex-col overflow-hidden bg-background" : "mx-auto flex min-h-screen max-w-md flex-col bg-background"}>
+      <main className={fullScreen ? "flex min-h-0 flex-1 flex-col px-4 pb-3 pt-3" : "flex flex-1 flex-col px-5 pb-24 pt-6"}>
         {missingVoice && <p role="alert" className="mb-4 border-l-4 border-primary bg-secondary p-3 text-sm text-secondary-foreground">Não encontrei uma voz portuguesa neste aparelho. Nas definições de voz do aparelho, ativa português (Portugal ou Brasil) e depois toca em Ouvir novamente. Podes continuar com as mensagens na tela.</p>}
         {nav && <AdminLink />}
         <FirstVisitGuide /><PaymentNotice />{children}

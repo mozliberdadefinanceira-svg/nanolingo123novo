@@ -211,6 +211,14 @@ body { font-family: var(--font-sans); }
 .lesson-voice-stage > :not(.nano-interaction) { min-width: 0; }
 .lesson-voice-stage > button { grid-column: 2; }
 [data-hands-free="true"] .lesson-voice-stage { margin-top: 12px; }
+[data-compact="true"] .lesson-voice-stage,
+.lesson-voice-stage[data-compact="true"] { grid-template-columns: 82px minmax(0, 1fr); gap: 8px; margin-top: 0; }
+[data-compact="true"] .nano-interaction { padding: 0; }
+[data-compact="true"] .nano-interaction > button { max-width: 82px; }
+[data-compact="true"] .nano-interaction .nano-rig.nano-rig { height: 112px; }
+[data-compact="true"] .nano-interaction .flex-1 { display: none; }
+[data-hands-free-gate="true"][data-compact="true"] .nano-interaction .nano-rig.nano-rig { height: 150px; }
+[data-hands-free-gate="true"][data-compact="true"] .nano-interaction > button { max-width: 130px; }
 .nano-face-patch { fill: var(--mascot-skin); }
 .nano-pose { transform-origin: 400px 430px; transform: skewY(-2deg) scaleX(.94); }
 .nano-head { transform-origin: 405px 407px; animation: nano-head-idle 5s ease-in-out infinite; }

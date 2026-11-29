@@ -1,5 +1,10 @@
 # NanoLingo — expansão da trilha
 
+## Layout sem rolagem
+- [ ] Compactar autenticação e escolha de país, sem mascote inicial e sem rolagem.
+- [ ] Adaptar lição e sessão prática a uma única tela, mantendo voz e controlos.
+- [ ] Verificar autenticação e lição em celular e computador, sem overflow vertical.
+
 ## Comprovativos e acesso temporário
 - [x] Liberar o plano temporariamente após envio e tornar aprovação/rejeição atómicas e protegidas.
 - [x] Pedir motivo de rejeição, avisar o aluno e oferecer WhatsApp de suporte.

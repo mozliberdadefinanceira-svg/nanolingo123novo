@@ -54,8 +54,8 @@ function Lesson() {
   const unlock = () => update((q) => ({ ...q, topicsDone: q.topicsDone.includes(id) ? q.topicsDone : [...q.topicsDone, id] }));
 
   return (
-    <Shell nav={false}>
-      <div className="mb-4 flex items-center gap-3">
+    <Shell nav={false} fullScreen={!done}>
+      <div className="mb-2 flex h-7 shrink-0 items-center gap-3">
         <Link to="/" aria-label="Sair"><X /></Link>
         <h1 className="font-display text-lg font-bold">{topic.emoji} {topicLabel(topic)}</h1>
       </div>
@@ -79,7 +79,7 @@ function Lesson() {
           <button onClick={() => nav({ to: "/" })} className="w-full max-w-sm rounded-2xl bg-primary py-4 font-bold text-primary-foreground">Continuar a trilha</button>
         </Celebrate>
       ) : (
-        <Session handsFree initial={steps} onFinish={(result) => {
+        <Session handsFree compact initial={steps} onFinish={(result) => {
           sfx("win");
           setDone(result);
           unlock();
