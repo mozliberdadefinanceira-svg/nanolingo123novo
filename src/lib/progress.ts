@@ -24,6 +24,8 @@ export type Progress = {
   streakCelebrated?: number;
   guidanceVoice?: boolean;
   guidesSeen?: string[];
+  /** Day the NanoLingo greeting was last shown. */
+  greetedDay?: string;
   rewards?: RewardCollection;
   profile?: { reason: string; dailyMinutes: number; level: string };
 };

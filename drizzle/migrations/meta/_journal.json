@@ -15,6 +15,20 @@
       "when": 1795956035380,
       "tag": "0001_admin_students_access_activity",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795957490818,
+      "tag": "0002_referrals_points",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795957646695,
+      "tag": "0003_referrals_list_no_points",
+      "breakpoints": true
     }
   ]
 }

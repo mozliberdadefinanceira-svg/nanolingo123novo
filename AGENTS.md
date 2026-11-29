@@ -57,3 +57,5 @@ use the editor.
 - Animate full-body mascot parts from clipped official artwork in ArticulatedMascot; preserve its identity and use native speech events for mouth activity.
 
 - Session and dialogs are hands-free by default: one tap (`unlockHandsFree`) unlocks audio per visit, then speech → `AUTO_MIC_DELAY` → auto capture → spoken feedback → auto advance; silence/miss policy lives in `src/lib/handsfree.ts`, and only a denied mic falls back to manual controls, so the flow never stalls on transient failures.
+- Referrals: `profiles.referral_code` plus `referrals` rows written only by the `handle_new_user` trigger from signup metadata `ref`; invitees are read through the `my_referrals()` security-definer RPC so referrers never get broad profile access.
+- Daily NanoLingo greeting logic lives in `src/lib/greeting.ts` (once per day via `greetedDay`), shown and spoken together by `Greeting` on the home screen.

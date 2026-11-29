@@ -12,6 +12,7 @@ import { dailyPersonalItems, dismissWarmup, getPersonalItems, warmupDue } from "
 import { pronunciationGuide } from "@/lib/pronunciation";
 import { speak } from "@/lib/speech";
 import { Mentor } from "@/components/Mentor";
+import { Greeting } from "@/components/Greeting";
 import { mentorLine } from "@/lib/mentor";
 import { AudioInstruction } from "@/components/AudioInstruction";
 import { Button } from "@/components/ui/button";
@@ -89,7 +90,7 @@ function Home() {
         <div role="status" className="mb-4 border-y border-accent/40 py-4 text-center">
           <Mentor crop="full" celebrating message={`🔥 ${p.streakDays} ${line.pt}`} say={`${p.streakDays} ${line.pt}`} />
           <Button onClick={() => update((q) => ({ ...q, streakCelebrated: q.streakDays }))} className="mt-2 w-full">Obrigado, NanoLingo!</Button>
-        </div>); })() : <Mentor welcome />}
+        </div>); })() : <Greeting />}
 
       <div className="mb-6 flex items-center gap-3 border-y border-accent/30 py-4">
         <span className="text-3xl">🎙️</span>

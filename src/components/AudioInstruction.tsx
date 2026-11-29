@@ -1,9 +1,9 @@
 import { useEffect } from "react";
-import { Volume2 } from "lucide-react";
+import { Pause, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useProgress, readProgress, update } from "@/lib/progress";
 import { guidanceVoiceOn, guideSeen } from "@/lib/guidance";
-import { speakSequence, speechLang, speechRevision } from "@/lib/speech";
+import { cancelSpeech, speakSequence, speechLang, speechRevision } from "@/lib/speech";
 
 export function AudioInstruction({ text, auto = true, onPlay, firstVisitKey }: { text: string; auto?: boolean; onPlay?: () => void; firstVisitKey?: string }) {
   const p = useProgress();
@@ -30,6 +30,7 @@ export function AudioInstruction({ text, auto = true, onPlay, firstVisitKey }: {
 
   return <div className="my-3 flex items-start gap-3 border-l-4 border-primary bg-secondary px-3 py-3 text-secondary-foreground" data-audio-instruction>
     <p className="min-w-0 flex-1 text-sm font-semibold leading-relaxed">{text}</p>
+    <Button variant="ghost" size="icon" className="shrink-0 text-muted-foreground" aria-label="Pausar orientação" title="Pausar orientação" onClick={() => cancelSpeech()}><Pause /></Button>
     <Button variant="ghost" size="icon" className="shrink-0 text-primary" aria-label="Ouvir orientação" title="Ouvir orientação" onClick={() => { if (onPlay) onPlay(); else speakSequence([{ text, lang }]); }}><Volume2 /></Button>
   </div>;
 }

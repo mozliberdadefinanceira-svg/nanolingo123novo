@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { REFERRAL_KEY, cleanCode } from "@/lib/referral";
 import { supabase } from "@/integrations/supabase/client";
 import { COUNTRIES, authPassword, countryOf, limitNationalPhone, maxPhoneDigits, phoneLogin } from "@/lib/account";
 import { authFormSchema } from "@/lib/auth-validation";
@@ -52,6 +53,12 @@ function AuthPage() {
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [refCode, setRefCode] = useState("");
+  useEffect(() => {
+    const fromLink = cleanCode(new URLSearchParams(window.location.search).get("ref"));
+    if (fromLink) localStorage.setItem(REFERRAL_KEY, fromLink);
+    setRefCode(fromLink || cleanCode(localStorage.getItem(REFERRAL_KEY)));
+  }, []);
   const c = countryOf(country);
   const phoneLimit = maxPhoneDigits(c);
 
@@ -81,9 +88,10 @@ function AuthPage() {
     setBusy(true);
     try {
       if (mode === "signup") {
-        const { data, error: err } = await supabase.auth.signUp({ email: login, password: authPassword(password), options: { emailRedirectTo: window.location.origin, data: { name: name.trim(), country, contact_method: method } } });
+        const { data, error: err } = await supabase.auth.signUp({ email: login, password: authPassword(password), options: { emailRedirectTo: window.location.origin, data: { name: name.trim(), country, contact_method: method, ...(refCode ? { ref: refCode } : {}) } } });
         if (err) return setError(/registered|exists/i.test(err.message) ? "Esta conta já existe. Toca em “Já tenho conta” para entrar." : "Não foi possível criar a conta. Tenta de novo.");
         if (!data.session) return setError("Conta criada. Toca em “Já tenho conta” para entrar.");
+        localStorage.removeItem(REFERRAL_KEY);
         activateLocalAccount(data.session.user.id);
         update((p) => ({ ...p, locale: c.locale }));
       } else {
@@ -103,6 +111,7 @@ function AuthPage() {
         <p className="font-display text-4xl font-bold text-primary">NanoLingo</p>
         <p className="mt-1 text-sm font-semibold text-muted-foreground">A tua voz. O teu inglês. O teu progresso.</p>
       </div>
+      {refCode && mode === "signup" && <p role="status" className="mb-4 rounded-2xl bg-secondary px-4 py-3 text-sm font-semibold text-secondary-foreground">🎁 Foste convidado por um amigo (código {refCode}).</p>}
       <div className="mb-8 flex flex-col items-center gap-4 py-4 text-center">
         <Mascot crop="full" className="h-60 w-48" />
         <div className="max-w-xs"><p className="font-display text-xl font-bold text-primary">Vamos escrever a tua história?</p><p className="mt-2 text-sm text-muted-foreground">O meu caderno e eu estamos contigo.</p></div>

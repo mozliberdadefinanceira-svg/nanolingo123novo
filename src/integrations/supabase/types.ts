@@ -21,6 +21,7 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          referral_code: string | null
           updated_at: string
         }
         Insert: {
@@ -29,6 +30,7 @@ export type Database = {
           created_at?: string
           id: string
           name?: string
+          referral_code?: string | null
           updated_at?: string
         }
         Update: {
@@ -37,9 +39,46 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
+          referral_code?: string | null
           updated_at?: string
         }
         Relationships: []
+      }
+      referrals: {
+        Row: {
+          created_at: string
+          points: number
+          referred_id: string
+          referrer_id: string
+        }
+        Insert: {
+          created_at?: string
+          points?: number
+          referred_id: string
+          referrer_id: string
+        }
+        Update: {
+          created_at?: string
+          points?: number
+          referred_id?: string
+          referrer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referrals_referred_id_fkey"
+            columns: ["referred_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referrals_referrer_id_fkey"
+            columns: ["referrer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       student_access: {
         Row: {
@@ -141,6 +180,16 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      my_referrals: {
+        Args: never
+        Returns: {
+          active: boolean
+          contact: string
+          contact_method: string
+          joined_at: string
+          name: string
+        }[]
       }
       record_student_visit: { Args: never; Returns: undefined }
     }

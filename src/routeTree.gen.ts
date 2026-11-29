@@ -16,6 +16,7 @@ import { Route as AuthenticatedAdministracaoRouteImport } from './routes/_authen
 import { Route as AuthenticatedAquecimentoRouteImport } from './routes/_authenticated/aquecimento'
 import { Route as AuthenticatedBoasVindasRouteImport } from './routes/_authenticated/boas-vindas'
 import { Route as AuthenticatedCoisasRouteImport } from './routes/_authenticated/coisas'
+import { Route as AuthenticatedConvidarRouteImport } from './routes/_authenticated/convidar'
 import { Route as AuthenticatedDefinicoesRouteImport } from './routes/_authenticated/definicoes'
 import { Route as AuthenticatedDialogosRouteImport } from './routes/_authenticated/dialogos'
 import { Route as AuthenticatedJogosRouteImport } from './routes/_authenticated/jogos'
@@ -62,6 +63,11 @@ const AuthenticatedBoasVindasRoute = AuthenticatedBoasVindasRouteImport.update({
 const AuthenticatedCoisasRoute = AuthenticatedCoisasRouteImport.update({
   id: '/coisas',
   path: '/coisas',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedConvidarRoute = AuthenticatedConvidarRouteImport.update({
+  id: '/convidar',
+  path: '/convidar',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedDefinicoesRoute = AuthenticatedDefinicoesRouteImport.update({
@@ -129,6 +135,7 @@ export interface FileRoutesByFullPath {
   '/aquecimento': typeof AuthenticatedAquecimentoRoute
   '/boas-vindas': typeof AuthenticatedBoasVindasRoute
   '/coisas': typeof AuthenticatedCoisasRoute
+  '/convidar': typeof AuthenticatedConvidarRoute
   '/definicoes': typeof AuthenticatedDefinicoesRoute
   '/dialogos': typeof AuthenticatedDialogosRoute
   '/jogos': typeof AuthenticatedJogosRoute
@@ -148,6 +155,7 @@ export interface FileRoutesByTo {
   '/aquecimento': typeof AuthenticatedAquecimentoRoute
   '/boas-vindas': typeof AuthenticatedBoasVindasRoute
   '/coisas': typeof AuthenticatedCoisasRoute
+  '/convidar': typeof AuthenticatedConvidarRoute
   '/definicoes': typeof AuthenticatedDefinicoesRoute
   '/dialogos': typeof AuthenticatedDialogosRoute
   '/jogos': typeof AuthenticatedJogosRoute
@@ -169,6 +177,7 @@ export interface FileRoutesById {
   '/_authenticated/aquecimento': typeof AuthenticatedAquecimentoRoute
   '/_authenticated/boas-vindas': typeof AuthenticatedBoasVindasRoute
   '/_authenticated/coisas': typeof AuthenticatedCoisasRoute
+  '/_authenticated/convidar': typeof AuthenticatedConvidarRoute
   '/_authenticated/definicoes': typeof AuthenticatedDefinicoesRoute
   '/_authenticated/dialogos': typeof AuthenticatedDialogosRoute
   '/_authenticated/jogos': typeof AuthenticatedJogosRoute
@@ -190,6 +199,7 @@ export interface FileRouteTypes {
     | '/aquecimento'
     | '/boas-vindas'
     | '/coisas'
+    | '/convidar'
     | '/definicoes'
     | '/dialogos'
     | '/jogos'
@@ -209,6 +219,7 @@ export interface FileRouteTypes {
     | '/aquecimento'
     | '/boas-vindas'
     | '/coisas'
+    | '/convidar'
     | '/definicoes'
     | '/dialogos'
     | '/jogos'
@@ -229,6 +240,7 @@ export interface FileRouteTypes {
     | '/_authenticated/aquecimento'
     | '/_authenticated/boas-vindas'
     | '/_authenticated/coisas'
+    | '/_authenticated/convidar'
     | '/_authenticated/definicoes'
     | '/_authenticated/dialogos'
     | '/_authenticated/jogos'
@@ -297,6 +309,13 @@ declare module '@tanstack/react-router' {
       path: '/coisas'
       fullPath: '/coisas'
       preLoaderRoute: typeof AuthenticatedCoisasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/convidar': {
+      id: '/_authenticated/convidar'
+      path: '/convidar'
+      fullPath: '/convidar'
+      preLoaderRoute: typeof AuthenticatedConvidarRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/definicoes': {
@@ -384,6 +403,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAquecimentoRoute: typeof AuthenticatedAquecimentoRoute
   AuthenticatedBoasVindasRoute: typeof AuthenticatedBoasVindasRoute
   AuthenticatedCoisasRoute: typeof AuthenticatedCoisasRoute
+  AuthenticatedConvidarRoute: typeof AuthenticatedConvidarRoute
   AuthenticatedDefinicoesRoute: typeof AuthenticatedDefinicoesRoute
   AuthenticatedDialogosRoute: typeof AuthenticatedDialogosRoute
   AuthenticatedJogosRoute: typeof AuthenticatedJogosRoute
@@ -402,6 +422,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAquecimentoRoute: AuthenticatedAquecimentoRoute,
   AuthenticatedBoasVindasRoute: AuthenticatedBoasVindasRoute,
   AuthenticatedCoisasRoute: AuthenticatedCoisasRoute,
+  AuthenticatedConvidarRoute: AuthenticatedConvidarRoute,
   AuthenticatedDefinicoesRoute: AuthenticatedDefinicoesRoute,
   AuthenticatedDialogosRoute: AuthenticatedDialogosRoute,
   AuthenticatedJogosRoute: AuthenticatedJogosRoute,

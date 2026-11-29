@@ -62,3 +62,7 @@
 - [x] Testar isolamento e validar os fluxos no navegador: 198 testes; conta temporária, gravação sintética, persistência e limpeza no logout, link/painel de administrador e lição completa com progresso recuperado.
 - [x] Dar ao NanoLingo espaço de respiro, fundo limpo e presença confiante sem alterar a arte oficial.
 - [x] Mãos-livres por padrão: 1 toque para começar, microfone automático, feedback falado e avanço sozinho em lições, treinos, revisão, exames e diálogos.
+- [x] Papel de administrador para mozliberdadefinanceira@gmail.com.
+- [x] Guias falados nas telas principais com pausar/repetir.
+- [x] Convidar amigos: código, link, copiar/partilhar e lista de convidados (pontos pausados).
+- [x] Saudação do NanoLingo (balão + voz): primeiro acesso, regresso diário com progresso, regresso após dias ausente; pausar/fechar.

@@ -36,6 +36,11 @@ export function pageGuide(path: string): GuideStep[] {
     { text: "A tua Classe está aqui. Para consultar a trilha completa, toca em Ver todas as Classes e temas. Antes da avaliação, podes ouvir as palavras no Resumo.", selector: '[aria-controls="classes-list"]' },
     { text: "Em baixo, escolhe Diálogos para conversar, Jogos para praticar ou Minhas Coisas para aprender os teus objetos.", selector: "nav" },
   ];
+  if (path === "/boas-vindas") return [{ text: "Olá, eu sou o NanoLingo! Aqui aprendes inglês com a tua voz. Eu falo, tu repetes em voz alta, e eu ouço e corrijo. Toca uma vez em Começar e depois é só falar. Vamos?" }];
+  if (path === "/revisao") return [{ text: "Esta é a revisão. Aqui praticas as palavras em que tiveste dificuldade. Toca em Começar e responde só com a voz; eu avanço sozinho." }];
+  if (path === "/administracao") return [{ text: "Esta é a administração. Aqui vês os alunos, o último acesso e o progresso, e podes dar ou retirar o acesso completo." }];
+  if (path === "/convidar") return [{ text: "Aqui convidas amigos. Copia o teu link ou toca em Partilhar para enviar pelo WhatsApp. Em baixo vês a lista de quem já entrou com o teu convite." }];
+  if (path.startsWith("/licao/")) return [{ text: "Esta é a lição. Toca em Começar uma vez. Eu digo a palavra, tu repetes, e eu passo sozinho para a próxima." }];
   if (path === "/missao") return [{ text: "Bem-vindo ao NanoLingo! Vou ensinar-te a pedir um café. Toca em Aceito a missão para ouvir e repetir. Se quiseres ouvir esta orientação, toca no altifalante aqui.", selector: "button", label: "Aceito a missão" }];
   if (path === "/coisas") return [
     { text: "Toca em Praticar meus objetos para aprender os nomes dos objetos que já estão aqui.", selector: "button", label: "Praticar meus objetos" },
