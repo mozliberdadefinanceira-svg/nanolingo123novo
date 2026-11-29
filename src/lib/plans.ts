@@ -38,3 +38,11 @@ export function paymentSupportLink(id: string, reason: string) {
 export const reviewSchema = z.object({ id: z.string().uuid(), approve: z.boolean(), reason: z.string().trim().max(1000).default("") })
   .refine(r => r.approve || r.reason.length >= 3, "Escreve o motivo da rejeição.");
 export const setPlanSchema = z.object({ userId: z.string().uuid(), plan: z.enum(["free", "basic", "advanced"]) });
+
+/** Paid plans last exactly 3 months from activation. */
+export const PLAN_MONTHS = 3;
+export function planExpiry(from: Date) { const d = new Date(from); d.setMonth(d.getMonth() + PLAN_MONTHS); return d; }
+export function daysLeft(expiresAt: string | null, now: Date) {
+  if (!expiresAt) return null;
+  return Math.max(0, Math.ceil((new Date(expiresAt).getTime() - now.getTime()) / 86_400_000));
+}

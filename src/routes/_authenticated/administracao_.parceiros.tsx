@@ -1,0 +1,95 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { ArrowLeft, Check, Copy } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { getAdminFinance, recordCashWithdrawal, reviewWithdrawal, type AdminFinance } from "@/lib/partners.functions";
+import { cleanPixKey, localMzNumber, money, PIX_KEY_TYPES, WITHDRAW_REJECTIONS, type Currency, type PixKeyType } from "@/lib/partners";
+
+const financeQuery = queryOptions({ queryKey: ["admin-finance"], queryFn: () => getAdminFinance(), staleTime: 0 });
+export const Route = createFileRoute("/_authenticated/administracao_/parceiros")({
+  head: () => ({ meta: [
+    { title: "Parceiros e caixa — Administração NanoLingo" },
+    { name: "description", content: "Caixa da plataforma, reserva dos parceiros, saques e ranking de parceiros." },
+    { property: "og:title", content: "Parceiros e caixa — NanoLingo" },
+    { property: "og:description", content: "Gestão financeira de parceiros do NanoLingo." },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
+  ] }),
+  loader: ({ context }) => context.queryClient.ensureQueryData(financeQuery),
+  pendingComponent: () => <p role="status" className="p-8 text-center text-muted-foreground">A carregar caixa…</p>,
+  errorComponent: ({ error }) => <p role="alert" className="p-8 text-center">{error instanceof Error ? error.message : "Erro."}</p>,
+  component: Finance,
+});
+
+const STATUS: Record<string, string> = { pending: "Em análise", paid: "Pago", rejected: "Rejeitado" };
+function CopyBtn({ value, label }: { value: string; label: string }) {
+  const [ok, setOk] = useState(false);
+  return <Button size="sm" variant="outline" onClick={() => { void navigator.clipboard?.writeText(value); setOk(true); setTimeout(() => setOk(false), 1500); }}>{ok ? <Check /> : <Copy />}{label}</Button>;
+}
+
+function CashCard({ c, row }: { c: Currency; row: AdminFinance["cash"][Currency] }) {
+  const client = useQueryClient(), record = useServerFn(recordCashWithdrawal);
+  const [open, setOpen] = useState(false), [amount, setAmount] = useState(""), [note, setNote] = useState(""), [err, setErr] = useState("");
+  const m = useMutation({ mutationFn: () => record({ data: { currency: c, amount: Number(amount.replace(",", ".")), note } }), onSuccess: () => { setOpen(false); setAmount(""); setNote(""); void client.invalidateQueries({ queryKey: ["admin-finance"] }); }, onError: e => setErr(e instanceof Error ? e.message : "Erro.") });
+  const cell = (label: string, v: number, strong = false) => <div className="rounded-lg bg-secondary p-3"><p className="text-xs text-muted-foreground">{label}</p><p className={strong ? "font-display text-xl font-bold text-primary" : "font-bold"}>{money(v, c)}</p></div>;
+  return <section className="rounded-xl border border-border bg-card p-5">
+    <h2 className="font-display text-xl font-bold">Caixa {c === "BRL" ? "R$" : "MT"}</h2>
+    <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+      {cell("Faturamento total", row.revenue)}{cell("Reserva dos parceiros", row.reserve)}{cell("Saldo livre (lucro)", row.free, true)}
+      {cell("Saques pagos a parceiros", row.partnerPaid)}{cell("Retiradas do administrador", row.adminOut)}{cell("Caixa atual", row.balance)}
+    </div>
+    {!open ? <Button className="mt-4" variant="outline" onClick={() => setOpen(true)}>Registrar Retirada do Administrador</Button> :
+      <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={e => { e.preventDefault(); setErr(""); m.mutate(); }}>
+        <label className="text-sm">Valor<Input required inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} className="w-32" /></label>
+        <label className="flex-1 text-sm">Nota<Input value={note} onChange={e => setNote(e.target.value)} /></label>
+        <Button type="submit" disabled={m.isPending}>Registar</Button><Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancelar</Button>
+        {err && <p role="alert" className="w-full text-sm text-destructive">{err}</p>}
+      </form>}
+  </section>;
+}
+
+function WithdrawalRow({ w }: { w: AdminFinance["withdrawals"][number] }) {
+  const client = useQueryClient(), review = useServerFn(reviewWithdrawal);
+  const [rejecting, setRejecting] = useState(false), [reason, setReason] = useState(""), [err, setErr] = useState("");
+  const m = useMutation({ mutationFn: (pay: boolean) => review({ data: { id: w.id, pay, reason } }), onSuccess: () => void client.invalidateQueries({ queryKey: ["admin-finance"] }), onError: e => setErr(e instanceof Error ? e.message : "Erro.") });
+  const isPix = w.method === "pix", clean = isPix ? cleanPixKey(w.account, w.keyType) : localMzNumber(w.account);
+  return <li className="rounded-xl border border-border bg-card p-4 text-sm">
+    <p className="flex flex-wrap justify-between gap-2"><b>{w.name || "Parceiro"}</b><span className="font-display text-lg font-bold">{money(w.amount, w.currency)}</span></p>
+    <p className="text-muted-foreground">{new Date(w.createdAt).toLocaleString("pt-PT")} · {STATUS[w.status] ?? w.status}</p>
+    <p className="mt-1">Titular: <b>{w.holder}</b> · {isPix ? `Pix (${PIX_KEY_TYPES[w.keyType as PixKeyType] ?? w.keyType})` : w.method === "emola" ? "e-Mola" : "M-Pesa"}: <b>{w.account}</b></p>
+    {w.status === "rejected" && <p className="text-destructive">Motivo: {w.reason}</p>}
+    {w.status === "pending" && <div className="mt-3 flex flex-wrap gap-2">
+      <CopyBtn value={clean} label={isPix ? "Copiar chave Pix" : `Copiar número (${clean})`} />
+      <Button size="sm" disabled={m.isPending} onClick={() => { setErr(""); m.mutate(true); }}>Confirmar Pagamento</Button>
+      <Button size="sm" variant="destructive" onClick={() => setRejecting(v => !v)}>Rejeitar Saque</Button>
+    </div>}
+    {rejecting && w.status === "pending" && <form className="mt-3 space-y-2" onSubmit={e => { e.preventDefault(); setErr(""); m.mutate(false); }}>
+      <div className="flex flex-wrap gap-2">{WITHDRAW_REJECTIONS.map(r => <Button key={r} type="button" size="sm" variant="outline" onClick={() => setReason(r)}>{r}</Button>)}</div>
+      <Input required minLength={3} placeholder="Motivo da rejeição" value={reason} onChange={e => setReason(e.target.value)} />
+      <Button type="submit" size="sm" variant="destructive" disabled={m.isPending}>Rejeitar e estornar</Button>
+    </form>}
+    {err && <p role="alert" className="mt-2 text-destructive">{err}</p>}
+  </li>;
+}
+
+function Finance() {
+  const { data } = useSuspenseQuery(financeQuery);
+  const [all, setAll] = useState(false);
+  const list = all ? data.withdrawals : data.withdrawals.filter(w => w.status === "pending");
+  return <main className="mx-auto max-w-5xl space-y-6 p-5">
+    <div className="flex items-center justify-between gap-3"><h1 className="font-display text-3xl font-bold">Parceiros e caixa</h1><Button variant="outline" asChild><Link to="/administracao" search={{ q: "", country: "", classe: "", status: "" }}><ArrowLeft />Administração</Link></Button></div>
+    <div className="grid gap-4 lg:grid-cols-2"><CashCard c="MZN" row={data.cash.MZN} /><CashCard c="BRL" row={data.cash.BRL} /></div>
+    <section>
+      <div className="mb-3 flex items-center justify-between"><h2 className="font-display text-2xl font-bold">Saques dos parceiros</h2><Button variant="ghost" size="sm" onClick={() => setAll(v => !v)}>{all ? "Só em análise" : "Ver todos"}</Button></div>
+      {list.length === 0 ? <p className="text-muted-foreground">Nenhum saque {all ? "" : "em análise"}.</p> : <ul className="space-y-3">{list.map(w => <WithdrawalRow key={w.id} w={w} />)}</ul>}
+    </section>
+    <section>
+      <h2 className="mb-3 font-display text-2xl font-bold">Ranking de parceiros</h2>
+      {data.ranking.length === 0 ? <p className="text-muted-foreground">Ainda não há parceiros com convidados.</p> :
+        <ol className="divide-y divide-border rounded-xl border border-border bg-card">{data.ranking.map((r, i) => <li key={i} className="flex flex-wrap justify-between gap-2 p-3 text-sm"><span><b>{i + 1}. {r.name || "Parceiro"}</b> · {r.invited} indicados</span><span>{money(r.mzn, "MZN")} · {money(r.brl, "BRL")}</span></li>)}</ol>}
+    </section>
+    {data.adminWithdrawals.length > 0 && <section><h2 className="mb-3 font-display text-xl font-bold">Retiradas do administrador</h2><ul className="text-sm">{data.adminWithdrawals.map((a, i) => <li key={i}>{new Date(a.createdAt).toLocaleDateString("pt-PT")} · {money(a.amount, a.currency)} {a.note && `· ${a.note}`}</li>)}</ul></section>}
+  </main>;
+}

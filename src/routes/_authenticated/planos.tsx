@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { getCheckout, submitPaymentRequest } from "@/lib/plans.functions";
-import { asPlan, METHODS, methodsFor, paymentSupportLink, PLAN_LABEL, purchasablePlans, type Method } from "@/lib/plans";
+import { asPlan, daysLeft, METHODS, methodsFor, paymentSupportLink, PLAN_LABEL, purchasablePlans, type Method } from "@/lib/plans";
 
 export const checkoutQuery = queryOptions({ queryKey: ["checkout"], queryFn: () => getCheckout(), staleTime: 0 });
 export const Route = createFileRoute("/_authenticated/planos")({
@@ -79,6 +79,7 @@ function Checkout() {
     <Link to="/" className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground"><ArrowLeft className="size-4" />Voltar</Link>
     <h1 className="font-display text-3xl font-bold">Planos NanoLingo</h1>
     <p className="mt-1 text-muted-foreground">O teu plano: <b className="text-foreground">{PLAN_LABEL[data.plan]}</b> · {country === "BR" ? "🇧🇷 Brasil" : "🇲🇿 Moçambique"}</p>
+    {data.expiresAt && data.plan !== "free" && <p className="mt-2 rounded-xl bg-secondary p-3 text-sm">📅 Válido até <b>{new Date(data.expiresAt).toLocaleDateString("pt-PT")}</b> · faltam {daysLeft(data.expiresAt, new Date())} dias. Depois volta ao Grátis e podes renovar.</p>}
 
     {sent && <p role="status" className="mt-4 rounded-lg bg-secondary p-4 font-semibold">✅ Comprovativo enviado! Recebeste acesso temporário enquanto o administrador analisa o pagamento.</p>}
     {pending && <Button asChild className="mt-3"><Link to="/">Continuar a aprender</Link></Button>}

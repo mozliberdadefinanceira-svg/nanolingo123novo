@@ -50,6 +50,13 @@
       "when": 1795971256366,
       "tag": "0006_temporary_payment_access_and_rejection",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795972913067,
+      "tag": "0007_partners_commissions_withdrawals_plan_expiry",
+      "breakpoints": true
     }
   ]
 }

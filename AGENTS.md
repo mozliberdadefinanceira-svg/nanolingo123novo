@@ -60,3 +60,5 @@ use the editor.
 - Referrals: `profiles.referral_code` plus `referrals` rows written only by the `handle_new_user` trigger from signup metadata `ref`; invitees are read through the `my_referrals()` security-definer RPC so referrers never get broad profile access.
 - Daily greeting rules live in `src/lib/greeting.ts` (once per day via `greetedDay`).
 - Payment reviews use DB transactions to keep access in sync.
+- Partner commissions are created only by the payment-approval trigger (skipping admin referrers) and become available 24h later via `available_at`; balances, withdrawals and admin cash are computed by security-definer RPCs, so clients can never write money rows directly.
+- Paid plans expire via `student_access.plan_expires_at` (3 months from approval/admin grant), checked inside `my_plan()`, so no scheduled job is needed.

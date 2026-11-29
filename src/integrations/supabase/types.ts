@@ -14,6 +14,147 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_cash_withdrawals: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string
+          currency: string
+          id: string
+          note: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by: string
+          currency: string
+          id?: string
+          note?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string
+          currency?: string
+          id?: string
+          note?: string
+        }
+        Relationships: []
+      }
+      partner_commissions: {
+        Row: {
+          amount: number
+          available_at: string
+          buyer_id: string
+          created_at: string
+          currency: string
+          id: string
+          partner_id: string
+          payment_request_id: string
+          plan: string
+        }
+        Insert: {
+          amount: number
+          available_at: string
+          buyer_id: string
+          created_at?: string
+          currency: string
+          id?: string
+          partner_id: string
+          payment_request_id: string
+          plan: string
+        }
+        Update: {
+          amount?: number
+          available_at?: string
+          buyer_id?: string
+          created_at?: string
+          currency?: string
+          id?: string
+          partner_id?: string
+          payment_request_id?: string
+          plan?: string
+        }
+        Relationships: []
+      }
+      partner_payout_details: {
+        Row: {
+          account: string
+          currency: string
+          holder: string
+          key_type: string
+          method: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          account: string
+          currency: string
+          holder: string
+          key_type?: string
+          method: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          account?: string
+          currency?: string
+          holder?: string
+          key_type?: string
+          method?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      partner_withdrawals: {
+        Row: {
+          account: string
+          amount: number
+          created_at: string
+          currency: string
+          holder: string
+          id: string
+          key_type: string
+          method: string
+          partner_id: string
+          rejection_reason: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+        }
+        Insert: {
+          account: string
+          amount: number
+          created_at?: string
+          currency: string
+          holder: string
+          id?: string
+          key_type?: string
+          method: string
+          partner_id: string
+          rejection_reason?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+        }
+        Update: {
+          account?: string
+          amount?: number
+          created_at?: string
+          currency?: string
+          holder?: string
+          id?: string
+          key_type?: string
+          method?: string
+          partner_id?: string
+          rejection_reason?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
       payment_requests: {
         Row: {
           amount: string
@@ -154,6 +295,7 @@ export type Database = {
           changed_by: string | null
           full_access: boolean
           plan: string
+          plan_expires_at: string | null
           updated_at: string
           user_id: string
         }
@@ -161,6 +303,7 @@ export type Database = {
           changed_by?: string | null
           full_access?: boolean
           plan?: string
+          plan_expires_at?: string | null
           updated_at?: string
           user_id: string
         }
@@ -168,6 +311,7 @@ export type Database = {
           changed_by?: string | null
           full_access?: boolean
           plan?: string
+          plan_expires_at?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -245,6 +389,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_partner_finance: { Args: never; Returns: Json }
       admin_students: { Args: never; Returns: Json }
       has_role: {
         Args: {
@@ -253,7 +398,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      money: { Args: { t: string }; Returns: number }
+      my_partner_overview: { Args: never; Returns: Json }
       my_plan: { Args: never; Returns: string }
+      my_plan_expiry: { Args: never; Returns: string }
       my_referrals: {
         Args: never
         Returns: {
@@ -264,7 +412,36 @@ export type Database = {
           name: string
         }[]
       }
+      partner_wallet: { Args: { _cur: string; _uid: string }; Returns: Json }
+      record_admin_cash_withdrawal: {
+        Args: { _amount: number; _currency: string; _note: string }
+        Returns: undefined
+      }
       record_student_visit: { Args: never; Returns: undefined }
+      request_partner_withdrawal: {
+        Args: {
+          _account: string
+          _currency: string
+          _holder: string
+          _key_type: string
+          _method: string
+        }
+        Returns: number
+      }
+      review_partner_withdrawal: {
+        Args: { _id: string; _pay: boolean; _reason: string }
+        Returns: undefined
+      }
+      save_partner_payout: {
+        Args: {
+          _account: string
+          _currency: string
+          _holder: string
+          _key_type: string
+          _method: string
+        }
+        Returns: undefined
+      }
       student_payment_info: { Args: never; Returns: Json }
     }
     Enums: {

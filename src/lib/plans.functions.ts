@@ -5,7 +5,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAdminRole } from "./admin";
 import { readPaymentSettings } from "./payments";
-import { asPlan, paymentRequestSchema, reviewSchema, setPlanSchema } from "./plans";
+import { asPlan, planExpiry, paymentRequestSchema, reviewSchema, setPlanSchema } from "./plans";
 
 export const getMyPlan = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const { data, error } = await context.supabase.rpc("my_plan");
@@ -14,13 +14,14 @@ export const getMyPlan = createServerFn({ method: "POST" }).middleware([requireS
 });
 
 export const getCheckout = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
-  const [plan, info, profile, requests] = await Promise.all([
+  const [plan, info, profile, requests, expiry] = await Promise.all([
     context.supabase.rpc("my_plan"), context.supabase.rpc("student_payment_info"),
     context.supabase.from("profiles").select("country").eq("id", context.userId).maybeSingle(),
     context.supabase.from("payment_requests").select("id, plan, method, status, rejection_reason, created_at").eq("user_id", context.userId).order("created_at", { ascending: false }).limit(10),
+    context.supabase.rpc("my_plan_expiry"),
   ]);
   if (plan.error || info.error || profile.error || requests.error) throw new Error("Não foi possível carregar os planos.");
-  return { plan: asPlan(plan.data), settings: readPaymentSettings(info.data), country: profile.data?.country === "BR" ? "BR" as const : "MZ" as const, requests: requests.data ?? [] };
+  return { plan: asPlan(plan.data), settings: readPaymentSettings(info.data), country: profile.data?.country === "BR" ? "BR" as const : "MZ" as const, requests: requests.data ?? [], expiresAt: expiry.error ? null : (expiry.data as string | null) };
 });
 
 export const submitPaymentRequest = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((i: unknown) => paymentRequestSchema.parse(i)).handler(async ({ context, data }) => {
@@ -57,7 +58,7 @@ export const listPaymentRequests = createServerFn({ method: "POST" }).middleware
 });
 
 async function writePlan(supabase: SupabaseClient<Database>, userId: string, plan: string, adminId: string) {
-  const { error } = await supabase.from("student_access").upsert({ user_id: userId, plan, full_access: plan === "advanced", changed_by: adminId, updated_at: new Date().toISOString() });
+  const { error } = await supabase.from("student_access").upsert({ user_id: userId, plan, full_access: plan === "advanced", changed_by: adminId, updated_at: new Date().toISOString(), plan_expires_at: plan === "free" ? null : planExpiry(new Date()).toISOString() });
   if (error) throw new Error("Não foi possível alterar o plano.");
 }
 
