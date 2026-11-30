@@ -1,5 +1,10 @@
 # NanoLingo — expansão da trilha
 
+## Áudios prontos das aulas e boas-vindas
+- [ ] Gerar áudios bilingues reais, sem depender do motor de voz do aparelho.
+- [ ] Reproduzir automaticamente as explicações das aulas e as boas-vindas, com alternativa segura.
+- [ ] Testar o fluxo falado e o microfone no navegador e executar a suíte.
+
 ## Ritmo falado e microfone no Android
 - [x] Corrigir fallback português pt-BR e recuperação sem saltar explicações.
 - [x] Ensinar inglês → significado → repetir inglês → microfone → elogio → compreensão em português, com transições curtas.

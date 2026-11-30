@@ -180,10 +180,12 @@ describe("Portuguese meaning audio", () => {
 
     fireEvent.change(screen.getByLabelText("Resposta escrita"), { target: { value: "Cell phone" } });
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
-    speak.mockClear();
+    speak.mockClear(); sequence.mockClear();
     fireEvent.click(screen.getByRole("button", { name: "Agora o significado" }));
     vi.advanceTimersByTime(250);
-    expect(speak).toHaveBeenCalledExactlyOnceWith(`Muito bem! Em português significa: ${translation}. Agora toca no microfone e diz em português.`, { lang });
+    const meaning = sequence.mock.lastCall?.[0] ?? [];
+    expect(meaning.map((part) => part.text)).toContain(translation);
+    expect(meaning.every((part) => part.lang === lang)).toBe(true);
 
     fireEvent.click(screen.getByRole("button", { name: /^Ouvir$/ }));
     expect(speak).toHaveBeenLastCalledWith(translation, { lang });
@@ -195,11 +197,15 @@ describe("Portuguese meaning audio", () => {
   it("cancels pending English audio when moving quickly to sayPt", () => {
     vi.useFakeTimers();
     const speak = vi.spyOn(speech, "speak").mockImplementation(() => {});
+    const sequence = vi.spyOn(speech, "speakSequence").mockReturnValue(() => {});
     render(<Session handsFree={false} initial={[step("sayEn", word), step("sayPt", word)]} onFinish={() => {}} />);
     fireEvent.change(screen.getByLabelText("Resposta escrita"), { target: { value: "Hello" } });
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
     fireEvent.click(screen.getByRole("button", { name: "Agora o significado" }));
     vi.advanceTimersByTime(250);
-    expect(speak).toHaveBeenCalledExactlyOnceWith("Muito bem! Em português significa: Olá. Agora toca no microfone e diz em português.", { lang: "pt-PT" });
+    const meaning = sequence.mock.lastCall?.[0] ?? [];
+    expect(meaning.map((part) => part.text)).toContain("Olá");
+    expect(meaning.every((part) => part.lang === "pt-PT")).toBe(true);
+    expect(speak).not.toHaveBeenCalled();
   });
 });

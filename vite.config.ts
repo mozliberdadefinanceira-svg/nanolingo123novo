@@ -6,6 +6,8 @@
 // Never set ssr.external or resolve.external. Never add compression.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { VitePWA } from "vite-plugin-pwa";
+import { RangeRequestsPlugin } from "workbox-range-requests";
+import type { WorkboxPlugin } from "workbox-core/types";
 
 export default defineConfig({
   tanstackStart: {
@@ -26,6 +28,11 @@ export default defineConfig({
           clientsClaim: true,
           skipWaiting: true,
           runtimeCaching: [
+            {
+              urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/__l5e/assets-v1/") && url.pathname.endsWith(".mp3"),
+              handler: "CacheFirst",
+              options: { cacheName: "lesson-audio", cacheableResponse: { statuses: [200] }, plugins: [new RangeRequestsPlugin() as unknown as WorkboxPlugin], expiration: { maxEntries: 50, maxAgeSeconds: 180 * 24 * 60 * 60 } },
+            },
             {
               urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/__l5e/assets-v1/"),
               handler: "CacheFirst",

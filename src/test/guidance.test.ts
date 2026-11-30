@@ -14,8 +14,8 @@ describe("first visit and permanent lesson guidance", () => {
   });
   it.each([["mz", "pt-PT", "Telemóvel"], ["br", "pt-BR", "Celular"]] as const)("never includes English audio in sayPt for %s", (locale, lang, translation) => {
     const audio = lessonInstruction("sayPt", { id: "phone", en: "Cell phone", pt: "Telemóvel", br: "Celular" }, locale);
-    expect(audio).toEqual([{ text: `Muito bem! Em português significa: ${translation}. Agora toca no microfone e diz em português.`, lang }]);
-    expect(audio.some((part) => part.lang.startsWith("en"))).toBe(false);
+    expect(audio.map((part) => part.text).join(" ")).toBe(`Muito bem! Em português significa: ${translation} Agora toca no microfone e diz em português.`);
+    expect(audio.every((part) => part.lang === lang)).toBe(true);
   });
   it("does not reveal the Portuguese answer during a listening test", () => {
     const parts = lessonInstruction("listen", { id: "phone", en: "Cell phone", pt: "Telemóvel" }, "mz");

@@ -217,9 +217,8 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
     const audio = setTimeout(() => {
       if (speechRevision() !== revision) return;
       if (handsFree) stop = instruction();
-      else if (s.type === "sayPt") {
-        speak(guidanceVoiceOn(p) ? `Muito bem! Em português significa: ${ptOf(s.word, loc)}. Agora toca no microfone e diz em português.` : ptOf(s.word, loc), { lang: speechLang("pt", loc) });
-      } else if (guidanceVoiceOn(p)) stop = speakSequence(lessonInstruction(s.type, s.word, loc));
+      else if (guidanceVoiceOn(p)) stop = speakSequence(lessonInstruction(s.type, s.word, loc));
+      else if (s.type === "sayPt") speak(ptOf(s.word, loc), { lang: speechLang("pt", loc) });
       else if (s.type !== "inverted") speak(s.word.en);
     }, 0);
     return () => { clearTimeout(audio); stop?.(); };
@@ -241,7 +240,7 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
       const retryParts = s.type === "sayEn"
         ? [{ text: "Quase! Ouve outra vez com calma:", lang: speechLang("pt", loc) }, { text: s.word.en, lang: "en-US" }, { text: "Agora repete em inglês:", lang: speechLang("pt", loc) }, { text: s.word.en, lang: "en-US" }]
         : s.type === "sayPt"
-          ? [{ text: `Quase! ${s.word.en}`, lang: speechLang("pt", loc) }, { text: `significa: ${ptOf(s.word, loc)}. Diz em português: ${ptOf(s.word, loc)}.`, lang: speechLang("pt", loc) }]
+          ? [{ text: "Quase! Ouve outra vez:", lang: speechLang("pt", loc) }, { text: s.word.en, lang: "en-US" }, { text: "Em português significa:", lang: speechLang("pt", loc) }, { text: ptOf(s.word, loc), lang: speechLang("pt", loc) }, { text: "Diz em português:", lang: speechLang("pt", loc) }, { text: ptOf(s.word, loc), lang: speechLang("pt", loc) }]
           : [{ text: "Houve uma pequena dificuldade aqui… vamos tentar de novo!", lang: speechLang("pt", loc) }, ...lessonInstruction(s.type, s.word, loc, true)];
       return speakSequence(guidanceVoiceOn(p) ? retryParts : [{ text: s.type === "sayEn" || s.type === "inverted" ? s.word.en : ptOf(s.word, loc), lang: speechLang(s.type === "sayEn" || s.type === "inverted" ? "en" : "pt", loc) }], { onEnd: () => { setFb(null); setMiss(null); setAutoStep(s.key); setAutoRequest((value) => value + 1); }, onError: audioFailed });
     }

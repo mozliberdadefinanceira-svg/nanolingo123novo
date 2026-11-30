@@ -15,13 +15,23 @@ export function greetingKind(p: Pick<Progress, "lastDay" | "greetedDay" | "xp">,
   return "daily";
 }
 
-export function greetingText(kind: GreetingKind, info: { name?: string; streakDays: number; spokenMinutes: number; review: number; awayDays?: number }) {
-  const hi = info.name ? `, ${info.name}` : "";
-  if (kind === "first") return `Bem-vindo ao NanoLingo${hi}! Eu sou o teu colega de inglês. Toca na tua primeira lição: eu falo, tu repetes em voz alta, e eu corrijo e avanço sozinho.`;
-  if (kind === "away") return `Que saudades${hi}! Ficaste ${info.awayDays ?? AWAY_DAYS} dias sem treinar, mas não faz mal. Uma lição curta hoje já recupera o teu ritmo.${info.review ? ` Tens ${info.review} palavras à tua espera na revisão.` : ""}`;
-  const today = info.spokenMinutes ? `Hoje já falaste ${info.spokenMinutes} ${info.spokenMinutes === 1 ? "minuto" : "minutos"}.` : "Hoje ainda não treinaste — bora começar?";
-  const streak = info.streakDays >= 2 ? ` Estás com ${info.streakDays} dias seguidos!` : "";
-  return `Que bom te ver de volta${hi}! ${today}${streak}${info.review ? ` Tens ${info.review} palavras para rever.` : ""}`;
+export type GreetingInfo = { name?: string; streakDays: number; spokenMinutes: number; review: number; awayDays?: number };
+
+/** Fixed recordings keep the spoken welcome identical to the bubble on every device. */
+export function greetingText(kind: GreetingKind, _info: GreetingInfo) {
+  if (kind === "first") return "Bem-vindo ao NanoLingo! Eu sou o teu colega de inglês. Toca na tua primeira lição: eu falo, tu repetes em voz alta, e eu corrijo e avanço sozinho.";
+  if (kind === "away") return "Que saudades! Não faz mal teres parado. Uma lição curta hoje já recupera o teu ritmo.";
+  return "Que bom te ver de volta! Vamos continuar o teu inglês com uma lição curta?";
+}
+
+/** Personal progress remains visible beside the fixed spoken welcome, without requiring synthetic speech. */
+export function greetingProgress(kind: GreetingKind, info: GreetingInfo): string {
+  const details: string[] = [];
+  if (kind === "away" && info.awayDays) details.push(`${info.awayDays} dias sem treinar`);
+  if (kind === "daily") details.push(info.spokenMinutes ? `Hoje já falaste ${info.spokenMinutes} ${info.spokenMinutes === 1 ? "minuto" : "minutos"}` : "Hoje ainda não treinaste");
+  if (info.streakDays >= 2) details.push(`${info.streakDays} dias seguidos`);
+  if (info.review) details.push(`${info.review} ${info.review === 1 ? "palavra" : "palavras"} para rever`);
+  return details.join(" · ");
 }
 
 export const awayDays = (p: Pick<Progress, "lastDay" | "greetedDay">, day: string) => {

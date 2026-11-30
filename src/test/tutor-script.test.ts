@@ -20,9 +20,9 @@ describe("hands-free tutor script", () => {
 describe("tutor speech stays short", () => {
   it("models English before meaning and again after the repetition prompt", () => {
     const parts = lessonInstruction("sayEn", word, "mz", true);
-    expect(parts.map((part) => part.lang)).toEqual(["en-US", "pt-PT", "en-US"]);
+    expect(parts.map((part) => part.lang)).toEqual(["en-US", "pt-PT", "pt-PT", "pt-PT", "en-US"]);
     expect(parts[0]?.text).toBe(word.en);
-    expect(parts[2]?.text).toBe(word.en);
-    expect(lessonInstruction("sayPt", word, "pt" as never, true)).toHaveLength(1);
+    expect(parts[4]?.text).toBe(word.en);
+    expect(lessonInstruction("sayPt", word, "pt" as never, true).every((part) => part.lang === "pt-PT")).toBe(true);
   });
 });

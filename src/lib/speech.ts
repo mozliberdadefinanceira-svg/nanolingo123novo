@@ -1,5 +1,7 @@
 import { type Locale } from "./content";
 import { acquireMicrophone } from "./microphone";
+import { recordedClip, recordedSequence, type RecordedClip } from "./recorded-audio";
+import { playRecordedClip } from "./recorded-player";
 
 export function normalize(s: string, opts: { ignoreArticles?: boolean } = {}) {
   const normalized = s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -101,6 +103,7 @@ export function matchKind(heard: string[], accepted: string[]): MatchKind {
 }
 
 let speechRun = 0;
+let stopRecorded: (() => void) | undefined;
 const waitingVoices = new Set<() => void>();
 let speechActive = false;
 const speechSubscribers = new Set<() => void>();
@@ -113,6 +116,8 @@ function setSpeechActive(active: boolean) {
 
 function newSpeechRun() {
   speechRun++;
+  stopRecorded?.();
+  stopRecorded = undefined;
   setSpeechActive(false);
   waitingVoices.forEach((stop) => stop());
   waitingVoices.clear();
@@ -200,6 +205,23 @@ function afterCancel(synth: SpeechSynthesis, run: number, start: () => void) {
 }
 
 export function speak(text: string, opts: { slow?: boolean; lang?: string } = {}) {
+  if (typeof window === "undefined") return;
+  const recorded = typeof Audio === "undefined" ? undefined : recordedClip([{ text, lang: opts.lang ?? "en-US" }]);
+  if (recorded) {
+    const run = newSpeechRun();
+    const stop = playRecordedClip(recorded, {
+      rate: opts.slow ? 0.62 : 1,
+      onStart: () => { if (run === speechRun) setSpeechActive(true); },
+      onEnd: () => { if (run === speechRun) { stopRecorded = undefined; setSpeechActive(false); } },
+      onError: () => { if (run === speechRun) { stopRecorded = undefined; speakNative(text, opts); } },
+    });
+    stopRecorded = stop;
+    return;
+  }
+  speakNative(text, opts);
+}
+
+function speakNative(text: string, opts: { slow?: boolean; lang?: string } = {}) {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   const synth = window.speechSynthesis;
   const run = newSpeechRun();
@@ -216,9 +238,43 @@ export function cancelSpeech() {
   if (synth && (synth.speaking || synth.pending || typeof synth.speaking !== "boolean")) hardCancel(synth);
 }
 
-/** Keep Portuguese instructions and English examples in order, without overlapping voices. */
+/** Prefer a real recording for the whole bilingual turn; native speech remains the fallback for personalised text. */
 export function speakSequence(parts: SpokenPart[], callbacks: { onEnd?: () => void; onError?: () => void } = {}): () => void {
+  const recorded = typeof window === "undefined" || typeof Audio === "undefined" ? undefined : recordedSequence(parts);
+  if (recorded?.length) {
+    const run = newSpeechRun();
+    let stopped = false;
+    let stopCurrent = () => {};
+    let fallbackStop: (() => void) | undefined;
+    const playAt = (index: number) => {
+      const clip = recorded[index];
+      if (!clip || stopped || run !== speechRun) {
+        if (!stopped && run === speechRun) { stopRecorded = undefined; setSpeechActive(false); callbacks.onEnd?.(); }
+        return;
+      }
+      stopCurrent = playRecordedClip(clip, {
+        onStart: () => { if (run === speechRun && !stopped) setSpeechActive(true); },
+        onEnd: () => { if (run === speechRun && !stopped) playAt(index + 1); },
+        onError: () => { if (run === speechRun && !stopped) { stopped = true; stopRecorded = undefined; fallbackStop = speakSequenceNative(parts, callbacks); } },
+      });
+      stopRecorded = stopCurrent;
+    };
+    playAt(0);
+    return () => { stopped = true; stopCurrent(); fallbackStop?.(); if (run === speechRun) cancelSpeech(); };
+  }
+  return speakSequenceNative(parts, callbacks);
+}
+
+/** Native fallback: keep Portuguese instructions and English examples in order, without overlapping voices. */
+function speakSequenceNative(parts: SpokenPart[], callbacks: { onEnd?: () => void; onError?: () => void } = {}): () => void {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) { callbacks.onError?.(); return () => {}; }
+  // Consecutive phrases in one language form one utterance in the fallback, avoiding language-switch stalls.
+  parts = parts.reduce<SpokenPart[]>((merged, part) => {
+    const previous = merged.at(-1);
+    if (previous && previous.lang === part.lang && previous.slow === part.slow) previous.text += ` ${part.text}`;
+    else merged.push({ ...part });
+    return merged;
+  }, []);
   const synth = window.speechSynthesis;
   const run = newSpeechRun();
   let watchdog: ReturnType<typeof setTimeout> | undefined;
@@ -275,6 +331,65 @@ export const ULTRA_SLOW_PAUSE_MS = 700;
 
 /** Speak immediately from the click handler and report the active word for visual karaoke. */
 export function speakGuided(text: string, opts: {
+  mode: PlaybackMode;
+  onWord: (index: number | null) => void;
+  onEnd: () => void;
+}): () => void {
+  if (typeof window !== "undefined" && typeof Audio !== "undefined") {
+    const words = text.trim().split(/\s+/).filter(Boolean);
+    const full = opts.mode === "normal" ? recordedClip([{ text, lang: "en-US" }]) : undefined;
+    const tokens = opts.mode === "normal" ? undefined : words.map((word) => recordedClip([{ text: word, lang: "en-US" }]));
+    if (full || (tokens?.length && tokens.every((clip): clip is RecordedClip => !!clip))) {
+      const run = newSpeechRun();
+      const timers = new Set<ReturnType<typeof setTimeout>>();
+      let current = () => {};
+      let fallbackStop: (() => void) | undefined;
+      let stopped = false;
+      const later = (fn: () => void, delay: number) => {
+        const timer = setTimeout(() => { timers.delete(timer); if (!stopped && run === speechRun) fn(); }, delay);
+        timers.add(timer);
+      };
+      const finish = () => {
+        if (stopped || run !== speechRun) return;
+        stopped = true; timers.forEach(clearTimeout); timers.clear(); stopRecorded = undefined;
+        setSpeechActive(false); opts.onWord(null); opts.onEnd();
+      };
+      const fallback = () => {
+        if (stopped || run !== speechRun) return;
+        stopped = true; timers.forEach(clearTimeout); timers.clear(); stopRecorded = undefined;
+        fallbackStop = speakGuidedNative(text, opts);
+      };
+      const play = (clip: RecordedClip, index: number) => {
+        opts.onWord(index);
+        current = playRecordedClip(clip, {
+          rate: opts.mode === "ultraSlow" ? 0.62 : opts.mode === "paused" ? 0.82 : 1,
+          onStart: () => { if (!stopped && run === speechRun) setSpeechActive(true); },
+          onEnd: () => {
+            if (stopped || run !== speechRun) return;
+            if (tokens && index + 1 < tokens.length) {
+              const next = tokens[index + 1];
+              if (next) later(() => play(next, index + 1), opts.mode === "ultraSlow" ? ULTRA_SLOW_PAUSE_MS : 140);
+            } else finish();
+          },
+          onError: fallback,
+        });
+        stopRecorded = current;
+      };
+      if (full) {
+        let elapsed = 0;
+        words.forEach((word, index) => {
+          if (index > 0) later(() => opts.onWord(index), elapsed);
+          elapsed += Math.max(360, word.length * 85);
+        });
+        play(full, 0);
+      } else if (tokens?.[0]) play(tokens[0], 0);
+      return () => { stopped = true; timers.forEach(clearTimeout); timers.clear(); current(); fallbackStop?.(); if (run === speechRun) cancelSpeech(); };
+    }
+  }
+  return speakGuidedNative(text, opts);
+}
+
+function speakGuidedNative(text: string, opts: {
   mode: PlaybackMode;
   onWord: (index: number | null) => void;
   onEnd: () => void;

@@ -10,13 +10,13 @@ export function lessonInstruction(type: string, word: Word, locale: Locale, hand
   if (handsFree) {
     // Few utterances and few language switches: long mixed queues stall real speech engines.
     const en = { text: word.en, lang: "en-US" };
-    if (type === "sayPt") return [{ text: `Agora o significado. Em português significa: ${ptOf(word, locale)}. E o que significa esta palavra em português?`, lang }];
-    if (type === "inverted") return [{ text: `Como se diz em inglês: ${ptOf(word, locale)}? Responde em inglês.`, lang }];
-    if (type === "sayEn") return [en, { text: `Em português significa: ${ptOf(word, locale)}. Agora repete comigo em inglês:`, lang }, en];
+    if (type === "sayPt") return [{ text: "Agora o significado. Em português significa:", lang }, { text: ptOf(word, locale), lang }, { text: "E o que significa esta palavra em português?", lang }];
+    if (type === "inverted") return [{ text: "Como se diz em inglês:", lang }, { text: ptOf(word, locale), lang }, { text: "Responde em inglês.", lang }];
+    if (type === "sayEn") return [en, { text: "Em português significa:", lang }, { text: ptOf(word, locale), lang }, { text: "Agora repete comigo em inglês:", lang }, en];
     return [en, { text: "Agora diz o significado em português.", lang }];
   }
-  if (type === "sayPt") return [{ text: `Muito bem! Em português significa: ${ptOf(word, locale)}. Agora toca no microfone e diz em português.`, lang }];
-  if (type === "inverted") return [{ text: `Como se diz em inglês: ${ptOf(word, locale)}? Toca no microfone e responde em inglês. Se precisares, toca em Ajuda.`, lang }];
+  if (type === "sayPt") return [{ text: "Muito bem! Em português significa:", lang }, { text: ptOf(word, locale), lang }, { text: "Agora toca no microfone e diz em português.", lang }];
+  if (type === "inverted") return [{ text: "Como se diz em inglês:", lang }, { text: ptOf(word, locale), lang }, { text: "Toca no microfone e responde em inglês. Se precisares, toca em Ajuda.", lang }];
   return [
     { text: type === "sayEn" ? "Ouve em inglês:" : "Ouve com atenção a expressão em inglês.", lang },
     { text: word.en, lang: "en-US" },
