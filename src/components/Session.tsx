@@ -35,6 +35,22 @@ export function lessonSteps(words: Word[], combos: Word[] = []): Step[] {
 }
 export const drillSteps = (words: Word[]) => shuffle(words.flatMap((w) => [step("listen", w), step("inverted", w)]));
 
+// The taught word is the protagonist: it fills whatever its own card can give it (cqh),
+// capped by length so long phrases still fit. Cards carry the size-container class.
+const HERO = {
+  xl: "text-[clamp(1.15rem,calc(100cqh_-_4.9rem),6rem)]",
+  lg: "text-[clamp(1.15rem,calc(100cqh_-_4.9rem),4.5rem)]",
+  md: "text-[clamp(1.15rem,calc(100cqh_-_4.9rem),3rem)]",
+  sm: "text-[clamp(1.15rem,calc(100cqh_-_4.9rem),2.2rem)]",
+};
+const heroSize = (text: string) => text.length > 24
+  ? HERO.sm
+  : text.length > 12
+    ? HERO.md
+    : text.length > 6
+      ? HERO.lg
+      : HERO.xl;
+
 function LanguageCue({ lang, compact = false }: { lang: string; compact?: boolean }) {
   const english = lang.toLowerCase().startsWith("en");
   const flag = english ? "🇺🇸" : lang === "pt-BR" ? "🇧🇷" : "🇲🇿";
@@ -135,8 +151,8 @@ export function MicButton({ lang, onResult, disabled, answer, practice, autoStar
 function AudioBtns({ text, lang, compact = false }: { text: string; lang: string; compact?: boolean }) {
   return (
     <div className={compact ? "flex justify-center gap-2" : "flex justify-center gap-3"}>
-      <Button variant="secondary" onClick={() => speak(text, { lang })} className={compact ? "h-8 rounded-xl px-3 text-xs font-semibold" : "rounded-2xl font-semibold"}><Volume2 className={compact ? "h-4 w-4" : "h-5 w-5"} />Ouvir</Button>
-      <Button variant="secondary" onClick={() => speak(text, { slow: true, lang })} className={compact ? "h-8 rounded-xl px-3 text-xs font-semibold" : "rounded-2xl font-semibold"}><Snail className={compact ? "h-4 w-4" : "h-5 w-5"} />Lento</Button>
+      <Button variant="secondary" onClick={() => speak(text, { lang })} className={compact ? "h-9 rounded-full px-3.5 text-[13px] font-semibold" : "rounded-2xl font-semibold"}><Volume2 className={compact ? "h-4 w-4" : "h-5 w-5"} />Ouvir</Button>
+      <Button variant="secondary" onClick={() => speak(text, { slow: true, lang })} className={compact ? "h-9 rounded-full px-3.5 text-[13px] font-semibold" : "rounded-2xl font-semibold"}><Snail className={compact ? "h-4 w-4" : "h-5 w-5"} />Lento</Button>
     </div>
   );
 }
@@ -407,54 +423,54 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
 
       {!fb && s.type !== "sayEn" && <AudioInstruction compact={compact} auto={false} text={lessonInstruction(s.type, s.word, loc, automatic).map((part) => part.text).join(" ")} onPlay={() => handsFree ? instruction() : speakSequence(lessonInstruction(s.type, s.word, loc))} />}
       <p className={compact ? "shrink-0 text-center text-[11px] font-bold uppercase tracking-wide text-muted-foreground" : "text-center text-sm font-bold uppercase tracking-wider text-muted-foreground"}>{prompt}</p>
-      <div className={compact ? "my-1.5 flex min-h-0 shrink-0 flex-col items-center gap-1.5 text-center" : "my-5 flex flex-col items-center gap-3 text-center"}>
+      <div className={compact ? "flex min-h-0 flex-1 flex-col items-center justify-center gap-2 text-center" : "flex min-h-0 flex-1 flex-col items-center justify-center gap-4 text-center"}>
         {s.type === "sayEn" && (
           <>
             {s.word.image || s.word.emoji ? <WordVisual word={s.word} size="small" /> : null}
-            <div className="grid w-full grid-cols-2 gap-2 sm:gap-3">
-              <div className="flex min-w-0 flex-col justify-between gap-2 rounded-3xl border-2 border-primary/30 bg-card p-3 text-left shadow-[var(--shadow-pop)] sm:p-5">
-                <span className="text-[10px] font-extrabold uppercase tracking-wide text-primary sm:text-xs">Inglês</span>
-                <h2 className={`break-words font-display font-bold leading-tight text-primary ${s.word.en.length > 24 ? "text-2xl sm:text-3xl" : "text-3xl sm:text-5xl"}`}>{s.word.en}</h2>
-                <Button type="button" aria-label={`Ouvir ${s.word.en} em inglês`} onClick={() => speak(s.word.en)} className="w-full font-bold"><Volume2 className="h-5 w-5" />Ouvir</Button>
+            <div className="flex min-h-0 w-full flex-1 flex-col gap-2">
+              <div className="size-container flex min-h-[7.5rem] flex-1 flex-col items-center justify-center gap-2 overflow-hidden rounded-3xl border-2 border-primary/30 bg-card px-4 py-3 text-center shadow-[var(--shadow-pop)]">
+                <span className="text-[11px] font-extrabold uppercase tracking-wide text-primary/70">Inglês</span>
+                <h2 className={`break-words font-display font-extrabold leading-[0.95] tracking-tight text-primary ${heroSize(s.word.en)}`}>{s.word.en}</h2>
+                <AudioBtns text={s.word.en} lang="en-US" compact={compact} />
               </div>
-              <div className="flex min-w-0 flex-col justify-between gap-2 rounded-3xl border-2 border-secondary bg-secondary p-3 text-left shadow-[var(--shadow-pop)] sm:p-5">
-                <span className="text-[10px] font-extrabold uppercase tracking-wide text-secondary-foreground sm:text-xs">Português</span>
-                <h2 className={`break-words font-display font-bold leading-tight text-secondary-foreground ${pt.length > 24 ? "text-2xl sm:text-3xl" : "text-3xl sm:text-5xl"}`}>{pt}</h2>
-                <Button type="button" variant="default" aria-label={`Ouvir ${pt} em português`} onClick={() => speak(pt, { lang: speechLang("pt", loc) })} className="w-full font-bold"><Volume2 className="h-5 w-5" />Ouvir</Button>
+              <div className="size-container flex min-h-[7.5rem] flex-1 flex-col items-center justify-center gap-2 overflow-hidden rounded-3xl border-2 border-secondary bg-secondary px-4 py-3 text-center shadow-[var(--shadow-pop)]">
+                <span className="text-[11px] font-extrabold uppercase tracking-wide text-secondary-foreground/70">Português</span>
+                <h2 className={`break-words font-display font-extrabold leading-[0.95] tracking-tight text-secondary-foreground ${heroSize(pt)}`}>{pt}</h2>
+                <AudioBtns text={pt} lang={speechLang("pt", loc)} compact={compact} />
               </div>
             </div>
-            {s.word.note && <p className={compact ? "w-full rounded-xl bg-muted px-3 py-2 text-left text-xs leading-snug text-foreground" : "w-full rounded-2xl bg-muted px-4 py-3 text-left text-base text-foreground"}>💡 {s.word.note}</p>}
+            {s.word.note && <p className={compact ? "w-full rounded-xl bg-muted px-3 py-2 text-center text-xs leading-snug text-foreground" : "w-full rounded-2xl bg-muted px-4 py-3 text-center text-base text-foreground"}>💡 <span className="font-extrabold">Dica de ouro:</span> {s.word.note}</p>}
           </>
         )}
 
         {s.type === "sayPt" && (
-          <>
-            <div className={compact ? "w-full rounded-xl border border-border bg-card px-3 py-2 text-left" : "w-full rounded-2xl border border-border bg-card px-5 py-3 text-left"}>
+          <div className="flex min-h-0 w-full flex-1 flex-col gap-2">
+            <div className={compact ? "w-full shrink-0 rounded-xl border border-border bg-card px-3 py-2 text-center" : "w-full shrink-0 rounded-2xl border border-border bg-card px-5 py-3 text-center"}>
               <p className={compact ? "text-[10px] font-extrabold uppercase tracking-wide text-muted-foreground" : "text-xs font-extrabold uppercase tracking-widest text-muted-foreground"}>Em inglês</p>
               <p className={compact ? "mt-0.5 font-display text-lg font-bold" : "mt-0.5 font-display text-xl font-bold"}>{s.word.en}</p>
             </div>
-            <div className={compact ? "w-full rounded-2xl border border-primary/25 bg-card px-3 py-3 text-left shadow-sm" : "w-full rounded-3xl border-2 border-primary/25 bg-card px-5 py-6 text-left shadow-[var(--shadow-pop)]"}>
-              <div className={compact ? "mb-1 flex items-center justify-between gap-2 text-[10px] font-extrabold uppercase tracking-wide text-primary" : "mb-2 flex items-center justify-between gap-3 text-xs font-extrabold uppercase tracking-widest text-primary"}>
+            <div className={`size-container flex min-h-[7.5rem] w-full flex-1 flex-col items-center justify-center overflow-hidden text-center ${compact ? "rounded-2xl border border-primary/25 bg-card px-3 py-3 shadow-sm" : "rounded-3xl border-2 border-primary/25 bg-card px-5 py-4 shadow-[var(--shadow-pop)]"}`}>
+              <div className={compact ? "mb-1 flex items-center justify-center gap-2 text-[10px] font-extrabold uppercase tracking-wide text-primary" : "mb-2 flex items-center justify-center gap-3 text-xs font-extrabold uppercase tracking-widest text-primary"}>
                 <span>Em português</span><span className={compact ? "rounded-full bg-secondary px-2 py-0.5 text-secondary-foreground" : "rounded-full bg-secondary px-2.5 py-1 text-secondary-foreground"}>2 de 2</span>
               </div>
               <p className={compact ? "text-xs font-semibold text-muted-foreground" : "font-semibold text-muted-foreground"}>Agora diz o significado:</p>
-              <h2 className={`mt-1 font-display font-bold leading-tight text-primary ${compact ? (pt.length > 34 ? "text-xl" : "text-2xl") : (pt.length > 34 ? "text-3xl" : "text-4xl")}`}>{pt}</h2>
+              <h2 className={`mt-1 break-words font-display font-extrabold leading-[0.95] tracking-tight text-primary ${heroSize(pt)}`}>{pt}</h2>
             </div>
-            <AudioBtns text={pt} lang={speechLang("pt", loc)} compact={compact} />
-          </>
+            <div className="shrink-0"><AudioBtns text={pt} lang={speechLang("pt", loc)} compact={compact} /></div>
+          </div>
         )}
 
         {s.type === "listen" && (
-          <>
+          <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-2">
             <button onClick={() => speak(s.word.en)} className={compact ? "grid h-16 w-16 place-items-center rounded-2xl border border-primary/20 bg-card shadow-sm" : "grid h-28 w-28 place-items-center rounded-3xl border-2 border-primary/20 bg-card shadow-[var(--shadow-pop)]"} aria-label="Ouvir expressão em inglês"><Volume2 className={compact ? "h-8 w-8 text-primary" : "h-12 w-12 text-primary"} /></button>
             <button onClick={() => speak(s.word.en, { slow: true })} className="flex items-center gap-1 text-sm text-muted-foreground"><Snail className="h-4 w-4" />Mais lento</button>
-          </>
+          </div>
         )}
 
         {s.type === "inverted" && (
-          <div className={compact ? "w-full rounded-2xl border border-primary/25 bg-card px-3 py-3 text-left shadow-sm" : "w-full rounded-3xl border-2 border-primary/25 bg-card px-5 py-6 text-left shadow-[var(--shadow-pop)]"}>
+          <div className={`size-container flex min-h-[7.5rem] w-full flex-1 flex-col items-center justify-center overflow-hidden text-center ${compact ? "rounded-2xl border border-primary/25 bg-card px-3 py-3 shadow-sm" : "rounded-3xl border-2 border-primary/25 bg-card px-5 py-4 shadow-[var(--shadow-pop)]"}`}>
             <p className={compact ? "text-[10px] font-extrabold uppercase tracking-wide text-primary" : "text-xs font-extrabold uppercase tracking-widest text-primary"}>Em português</p>
-            <h2 className={compact ? "mt-1 font-display text-2xl font-bold leading-tight" : "mt-2 font-display text-4xl font-bold leading-tight"}>{pt}</h2>
+            <h2 className={`mt-1 break-words font-display font-extrabold leading-[0.95] tracking-tight ${heroSize(pt)}`}>{pt}</h2>
           </div>
         )}
       </div>
@@ -479,7 +495,7 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
         </div>
       )}
 
-      <div className={compact ? "mt-auto flex shrink-0 flex-col items-center gap-1 pb-0" : `${handsFree ? "mt-4" : "mt-auto"} flex flex-col items-center gap-4 pb-4`}>
+      <div className={compact ? "flex shrink-0 flex-col items-center gap-1 pb-0" : `${handsFree ? "mt-4" : "mt-2"} flex flex-col items-center gap-4 pb-4`}>
         {handsFree && <div className={compact ? "flex w-full flex-wrap items-center justify-between gap-1 border-t border-border pt-1.5" : "flex w-full flex-wrap items-center justify-between gap-2 border-t border-border pt-3"}>
           <Button variant="ghost" size="sm" aria-pressed={automatic} className={compact ? "h-7 px-2 text-[11px]" : undefined} onClick={() => { setAutomatic(!automatic); setListening(false); }}><Mic className="h-4 w-4" />{automatic ? "Mãos-livres ligado" : "Ativar mãos-livres"}</Button>
           {audioProblem && <Button variant="secondary" size="sm" onClick={() => { unlockHandsFree(false); instruction(); }}><Volume2 className="h-4 w-4" />Ativar áudio e tentar</Button>}

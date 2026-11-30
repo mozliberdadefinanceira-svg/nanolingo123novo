@@ -113,3 +113,18 @@
 ## Início automático das aulas
 - [x] Verificar e corrigir a fala imediata da instrução, significado e pedido de repetição ao começar, mantendo o fluxo sem cliques.
 - [x] Testar a sequência de áudio e microfone no navegador e executar os testes de voz; 264 testes passam.
+
+## Hierarquia visual na tela de aprendizagem
+- [x] Palavras em inglês e português como destaque absoluto (tipografia gigante), botão "Ouvir" compacto e discreto abaixo da palavra.
+- [x] Bloco principal centrado vertical e horizontalmente, sem vazio entre cartões e a zona do microfone, equilibrado em celular e computador.
+- [x] Verificar a tela autenticada em celular e computador e correr os testes da lição.
+- [x] Cartões empilhados: inglês em cima, português embaixo, palavras grandes; botões de áudio de tamanho natural; conjunto centrado.
+
+## Mentor de Bolso (didática)
+- [x] Cenas práticas do dia a dia (cumprimentar alguém, trabalho, quotidiano) no lugar de frases soltas.
+- [x] "Dica de ouro": uma única frase curta e direta (formal vs informal, proximidade).
+- [x] Áudio claro com pronúncia nativa, com opção normal e lenta.
+- [x] Prática ativa e dinâmica logo a seguir à dica.
+
+## Pendente
+- [ ] Passo "Agora diz o significado" não pôde ser aberto no browser de teste (sem microfone real no ambiente); layout verificado só por código, com a mesma regra de tamanho dos cartões principais.

@@ -55,7 +55,7 @@ export const LEVELS: Level[] = [
     title: "Primeiros contactos",
     goal: "Cumprimentar, apresentar-se e usar as primeiras frases sem medo.",
     topics: [
-      t("1.1", "Cumprimentos", "👋", [
+      t("1.1", "Cumprimentar alguém", "👋", [
         w("hi", "Hi", "Oi", "Oi", ["ola", "oi"], "Hi é o cumprimento descontraído: usa-o com amigos, colegas e família."),
         w("hello", "Hello", "Olá", "Oi", ["ola", "oi"], "Hello é mais cuidado: usa-o com clientes, professores ou alguém que acabaste de conhecer."),
         w("howareyou", "How are you?", "Como estás?", "Como vai você?", ["como esta", "como vai", "tudo bem"], "Depois do cumprimento, mostra interesse pela pessoa com esta pergunta."),
@@ -63,7 +63,7 @@ export const LEVELS: Level[] = [
         w("seeyou", "See you later", "Até logo", "Até mais", ["ate logo", "ate mais", "ate ja"], "Usa-o ao despedir-te de alguém que vais voltar a ver em breve."),
         w("goodbye", "Goodbye", "Adeus", "Tchau", ["xau", "tchau", "adeus"], "Goodbye fecha a conversa de forma completa, sobretudo quando não vais ver a pessoa tão cedo."),
       ], "TPC de hoje: cumprimenta três pessoas, em voz alta ou só na tua cabeça. Começa com Hi ou Hello, pergunta How are you?, responde I'm good, thanks! e despede-te com See you later ou Goodbye."),
-      t("1.2", "Horários", "⏰", [
+      t("1.2", "O dia a dia", "⏰", [
         w("goodmorning", "Good morning", "Bom dia"),
         w("goodafternoon", "Good afternoon", "Boa tarde"),
         w("goodnight", "Good night", "Boa noite"),
@@ -71,7 +71,7 @@ export const LEVELS: Level[] = [
         w("today", "Today", "Hoje"),
         v("See you tonight", "Até hoje à noite", "Até hoje à noite", ["ate a noite"]),
       ]),
-      t("1.3", "Cortesia", "🙏", [
+      t("1.3", "Ser educado", "🙏", [
         w("please", "Please", "Por favor"),
         w("thankyou", "Thank you", "Obrigado", "Obrigado", ["obrigada"]),
         w("welcome", "You're welcome", "De nada"),
@@ -79,7 +79,7 @@ export const LEVELS: Level[] = [
         w("excuseme", "Excuse me", "Com licença"),
         v("No problem", "Sem problema", "Sem problema", ["nao tem problema", "de nada"]),
       ]),
-      t("1.4", "Apresentações", "🤝", [
+      t("1.4", "Apresentar-te", "🤝", [
         w("myname", "My name is", "O meu nome é", "Meu nome é", ["meu nome e", "chamo me", "me chamo"]),
         w("nicetomeet", "Nice to meet you", "Prazer em conhecer", "Prazer em conhecer", ["prazer", "muito prazer"]),
         w("fromMoz", "I am from Mozambique", "Eu sou de Moçambique", "Eu sou de Moçambique", ["sou de mocambique"]),
@@ -87,7 +87,7 @@ export const LEVELS: Level[] = [
         w("no", "No", "Não"),
         v("What is your name?", "Como te chamas?", "Qual é o seu nome?", ["como e o teu nome", "qual e o seu nome"]),
       ]),
-      t("1.5", "Quem eu sou", "🪪", [
+      t("1.5", "Falar de ti", "🪪", [
         v("Where are you from?", "De onde és?", "De onde você é?", ["de onde voce e"]),
         v("I live in Maputo", "Eu moro em Maputo", "Eu moro em Maputo", ["vivo em maputo"]),
         v("I speak Portuguese", "Eu falo português"),

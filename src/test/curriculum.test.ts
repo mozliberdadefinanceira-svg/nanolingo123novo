@@ -33,7 +33,7 @@ describe("complete learning path", () => {
   });
 
   it("names themes without exposing dry numeric substep ids", () => {
-    expect(topicLabel(LEVELS[0]!.topics[0]!)).toBe("Tema 1: Cumprimentos");
+    expect(topicLabel(LEVELS[0]!.topics[0]!)).toBe("Tema 1: Cumprimentar alguém");
     expect(topicLabel(LEVELS[0]!.topics[0]!)).not.toContain("1.1");
   });
 
