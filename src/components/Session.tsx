@@ -13,7 +13,6 @@ import { OfflinePractice, type PracticeTarget } from "@/components/OfflinePracti
 import { almost, comboMilestone } from "@/lib/warmth";
 import { streakFeedback } from "@/lib/celebration";
 import { useProgress, addSpoken, recordAnswer, statusOf, isFocused, toggleFocus } from "@/lib/progress";
-import { PronunciationGuide } from "@/components/PronunciationGuide";
 import { WordVisual } from "@/components/WordVisual";
 import { Mentor } from "@/components/Mentor";
 import { Button } from "@/components/ui/button";
@@ -228,16 +227,21 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
 
   useEffect(() => {
     if (!s || (!fb && miss === null)) return;
+    if (fb?.ok && !capsuleOpen) {
+      // Correct: brief spoken confirmation, then advance by itself (at least ~1.2 s on screen).
+      const started = Date.now();
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const go = () => { timer = setTimeout(() => nextRef.current(), Math.max(0, 1200 - (Date.now() - started))); };
+      const stop = speakSequence([{ text: praiseLine(s.type), lang: speechLang("pt", loc) }], { onEnd: go, onError: go });
+      return () => { clearTimeout(timer); stop?.(); };
+    }
     if (automatic) {
       if (capsuleOpen) return;
       const go = () => nextRef.current();
-      if (fb?.ok) {
-        // Spoken praise, then the next step starts by itself.
-        return speakSequence([{ text: praiseLine(s.type), lang: speechLang("pt", loc) }], { onEnd: go, onError: go });
-      }
+
       if (fb?.final) {
         // Out of automatic tries: say the answer and keep the flow moving.
-        return speakSequence([{ text: "A resposta certa é:", lang: speechLang("pt", loc) }, { text: target, lang: speechLang(wantsPt ? "pt" : "en", loc) }, { text: "Vamos continuar.", lang: speechLang("pt", loc) }], { onEnd: go, onError: go });
+        return speakSequence([{ text: "A resposta certa é:", lang: speechLang("pt", loc) }, { text: target, lang: speechLang(wantsPt ? "pt" : "en", loc) }]);
       }
       const retryParts = s.type === "sayEn"
         ? [{ text: "Quase! Ouve outra vez com calma:", lang: speechLang("pt", loc) }, { text: s.word.en, lang: "en-US" }, { text: "Agora repete em inglês:", lang: speechLang("pt", loc) }, { text: s.word.en, lang: "en-US" }]
@@ -248,7 +252,8 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
     }
     if (!guidanceVoiceOn(p)) return;
     const affection = reactionLine(mentorEmotion(fb?.ok ?? (miss !== null ? false : null), !tried.current.has(s.key), combo), s.key);
-    const text = `${affection} ${fb ? (fb.ok ? (s.type === "sayEn" ? "Agora toca em Agora o significado para aprender em português." : "Toca em Continuar para o próximo passo.") : (s.type === "sayEn" || s.type === "sayPt" ? "Toca em Tentar de novo e responde no idioma indicado." : "Agora já sabes a resposta. Toca em Continuar.")) : "Toca no microfone; se precisares, toca em Ajuda."}`;
+    if (fb?.ok) return;
+    const text = `${affection} ${fb ? "Vê a correção e tenta de novo." : "Toca no microfone quando estiveres pronto."}`;
     const stop = speakSequence([{ text, lang: speechLang("pt", loc) }]);
     return stop;
   }, [fb, miss, s?.key, loc, p.guidanceVoice, automatic, capsuleOpen]);
@@ -357,7 +362,7 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
     setFb(null);
     setAutoStep(null);
     if (fb && !fb.ok && !fb.final && (teaching || automatic)) { setRetry((value) => value + 1); return; }
-    if (fb && !fb.ok && fb.final && teaching) { setRetry((value) => value + 1); return; }
+    if (fb && !fb.ok) { setRetry((value) => value + 1); return; }
     if (i + 1 >= queue.length) onFinish({ wrongIds: wrong, struggledIds: [...struggled.current], correct, total: queue.length });
     else setI(i + 1);
   }
@@ -400,28 +405,25 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
         {timer ? <span className={`w-10 text-right font-display text-lg font-bold ${left <= 3 ? "text-destructive" : ""}`}>{left}s</span> : null}
       </div>
 
-      {!fb && <AudioInstruction compact={compact} auto={false} text={lessonInstruction(s.type, s.word, loc, automatic).map((part) => part.text).join(" ")} onPlay={() => handsFree ? instruction() : speakSequence(lessonInstruction(s.type, s.word, loc))} />}
+      {!fb && s.type !== "sayEn" && <AudioInstruction compact={compact} auto={false} text={lessonInstruction(s.type, s.word, loc, automatic).map((part) => part.text).join(" ")} onPlay={() => handsFree ? instruction() : speakSequence(lessonInstruction(s.type, s.word, loc))} />}
       <p className={compact ? "shrink-0 text-center text-[11px] font-bold uppercase tracking-wide text-muted-foreground" : "text-center text-sm font-bold uppercase tracking-wider text-muted-foreground"}>{prompt}</p>
       <div className={compact ? "my-1.5 flex min-h-0 shrink-0 flex-col items-center gap-1.5 text-center" : "my-5 flex flex-col items-center gap-3 text-center"}>
         {s.type === "sayEn" && (
           <>
-            <div className={compact ? "flex w-full items-stretch gap-2" : "contents"}>
-              {s.word.image || s.word.emoji ? <WordVisual word={s.word} size={compact ? "small" : "large"} /> : null}
-              <div className={compact ? "min-w-0 flex-1 overflow-hidden rounded-2xl border border-primary/25 bg-card text-left shadow-sm" : "w-full overflow-hidden rounded-3xl border-2 border-primary/25 bg-card text-left shadow-[var(--shadow-pop)]"}>
-                <div className={compact ? "px-3 py-2" : "px-5 py-5"}>
-                  <div className={compact ? "mb-1 flex items-center justify-between gap-2 text-[10px] font-extrabold uppercase tracking-wide text-primary" : "mb-2 flex items-center justify-between gap-3 text-xs font-extrabold uppercase tracking-widest text-primary"}>
-                    <span>Em inglês</span><span className={compact ? "rounded-full bg-secondary px-2 py-0.5 text-secondary-foreground" : "rounded-full bg-secondary px-2.5 py-1 text-secondary-foreground"}>1 de 2</span>
-                  </div>
-                  <h2 className={`font-display font-bold leading-tight text-primary ${compact ? (s.word.en.length > 34 ? "text-xl" : "text-2xl") : (s.word.en.length > 34 ? "text-3xl" : "text-4xl")}`}>{s.word.en}</h2>
-                </div>
-                <div className={compact ? "border-t border-primary/10 bg-secondary px-3 py-2" : "border-t border-primary/10 bg-secondary px-5 py-4"}>
-                  <p className={compact ? "text-[10px] font-extrabold uppercase tracking-wide text-secondary-foreground" : "text-xs font-extrabold uppercase tracking-widest text-secondary-foreground"}>Significa em português</p>
-                  <p className={compact ? "mt-0.5 font-display text-lg font-bold leading-tight text-secondary-foreground" : "mt-1 font-display text-2xl font-bold text-secondary-foreground"}>{pt}</p>
-                </div>
+            {s.word.image || s.word.emoji ? <WordVisual word={s.word} size="small" /> : null}
+            <div className="grid w-full grid-cols-2 gap-2 sm:gap-3">
+              <div className="flex min-w-0 flex-col justify-between gap-2 rounded-3xl border-2 border-primary/30 bg-card p-3 text-left shadow-[var(--shadow-pop)] sm:p-5">
+                <span className="text-[10px] font-extrabold uppercase tracking-wide text-primary sm:text-xs">Inglês</span>
+                <h2 className={`break-words font-display font-bold leading-tight text-primary ${s.word.en.length > 24 ? "text-2xl sm:text-3xl" : "text-3xl sm:text-5xl"}`}>{s.word.en}</h2>
+                <Button type="button" aria-label={`Ouvir ${s.word.en} em inglês`} onClick={() => speak(s.word.en)} className="w-full font-bold"><Volume2 className="h-5 w-5" />Ouvir</Button>
+              </div>
+              <div className="flex min-w-0 flex-col justify-between gap-2 rounded-3xl border-2 border-secondary bg-secondary p-3 text-left shadow-[var(--shadow-pop)] sm:p-5">
+                <span className="text-[10px] font-extrabold uppercase tracking-wide text-secondary-foreground sm:text-xs">Português</span>
+                <h2 className={`break-words font-display font-bold leading-tight text-secondary-foreground ${pt.length > 24 ? "text-2xl sm:text-3xl" : "text-3xl sm:text-5xl"}`}>{pt}</h2>
+                <Button type="button" variant="default" aria-label={`Ouvir ${pt} em português`} onClick={() => speak(pt, { lang: speechLang("pt", loc) })} className="w-full font-bold"><Volume2 className="h-5 w-5" />Ouvir</Button>
               </div>
             </div>
-            {s.word.note && <p className={compact ? "w-full rounded-lg bg-muted px-2.5 py-1.5 text-left text-[11px] leading-tight text-muted-foreground" : "w-full rounded-2xl bg-muted px-4 py-3 text-left text-sm text-muted-foreground"}>💡 {s.word.note}</p>}
-            <PronunciationGuide text={s.word.en} compact={compact} />
+            {s.word.note && <p className={compact ? "w-full rounded-xl bg-muted px-3 py-2 text-left text-xs leading-snug text-foreground" : "w-full rounded-2xl bg-muted px-4 py-3 text-left text-base text-foreground"}>💡 {s.word.note}</p>}
           </>
         )}
 
@@ -523,9 +525,9 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
                 <p className={compact ? "font-display text-lg font-bold" : "font-display text-2xl font-bold"}>{target}</p>
               </div>
             ))}
-            <Button onClick={next} className={compact ? "mt-1.5 h-9 w-full whitespace-normal py-2 text-xs font-bold" : "mt-4 h-auto w-full whitespace-normal py-3 font-bold"}>
-              {!fb.ok && (isTeaching || automatic) ? "Tentar de novo" : fb.ok && s.type === "sayEn" ? "Agora o significado" : "Continuar"}<ArrowRight className="h-5 w-5" />
-            </Button>
+            {!fb.ok && <Button onClick={next} className={compact ? "mt-1.5 h-9 w-full whitespace-normal py-2 text-xs font-bold" : "mt-4 h-auto w-full whitespace-normal py-3 font-bold"}>
+              Tentar de novo<ArrowRight className="h-5 w-5" />
+            </Button>}
           </div>
         ) : (
           <>

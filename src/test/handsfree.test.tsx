@@ -71,13 +71,13 @@ describe("hands-free lesson turns", () => {
     await time(250); await finishAudio(); await time(350);
     await act(async () => { microphones[0]?.reply("ki"); });
     expect(audios[0]?.text).toBe("Muito bem! Você pronunciou corretamente!");
-    await finishAudio(); await time(250);
+    await finishAudio(); await time(1300); await time(400);
     expect(microphones).toHaveLength(1);
     expect(audios[0]?.lang).toBe("pt-PT");
     await finishAudio(); await time(350);
     expect(microphones[1]?.lang).toBe("pt-PT");
     await act(async () => { microphones[1]?.reply("chave"); });
-    await finishAudio();
+    await finishAudio(); await time(1300);
     expect(finish).toHaveBeenCalledExactlyOnceWith({ correct: 2, total: 2, wrongIds: [], struggledIds: [] });
   });
   it("retries an unrelated response on the same word, with no failure XP", async () => {
@@ -90,7 +90,7 @@ describe("hands-free lesson turns", () => {
     await finishAudio(); await time(350);
     expect(microphones[1]?.lang).toBe("en-US");
     await act(async () => { microphones[1]?.reply("kee"); });
-    await finishAudio();
+    await finishAudio(); await time(1300);
     expect(finish).toHaveBeenCalledWith(expect.objectContaining({ correct: 1, total: 1, struggledIds: [word.id] }));
   });
   it("listens again after silence instead of switching to manual", async () => {

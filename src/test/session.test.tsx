@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render as renderView, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render as renderView, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Session, lessonSteps, step } from "@/components/Session";
 import { gradeName, type Word } from "@/lib/content";
@@ -41,7 +41,7 @@ describe("guided spoken lesson", () => {
     expect(steps.some((item) => (item.type as string) === "intro")).toBe(false);
   });
 
-  it("confirms what was said in English before asking for the spoken Portuguese meaning", () => {
+  it("confirms what was said in English, then moves to the Portuguese meaning without a tap", async () => {
     render(<Session handsFree={false} initial={[step("sayEn", word), step("sayPt", word)]} onFinish={() => {}} />);
 
     expect(screen.getAllByText("Hello").length).toBeGreaterThan(0);
@@ -55,9 +55,8 @@ describe("guided spoken lesson", () => {
     expect(screen.getByText("Você disse:")).toBeInTheDocument();
     expect(screen.getByText("“Hello”")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Agora o significado" }));
-
-    expect(screen.getByText("Agora diz o significado:")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Continuar" })).not.toBeInTheDocument();
+    expect(await screen.findByText("Agora diz o significado:", {}, { timeout: 4000 })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Resposta escrita"), { target: { value: "Olá" } });
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
 
@@ -70,7 +69,6 @@ describe("guided spoken lesson", () => {
 
     expect(screen.getByRole("status")).toHaveTextContent("Fale em Inglês");
     expect(screen.getByRole("status")).toHaveTextContent("🇺🇸");
-    expect(screen.getByText("Guia aproximado", { exact: false })).toBeInTheDocument();
     expect(screen.queryByText("Não consigo falar agora — saltar")).not.toBeInTheDocument();
   });
 
@@ -89,7 +87,7 @@ describe("guided spoken lesson", () => {
     expect(screen.queryByText("Agora diz o significado:")).not.toBeInTheDocument();
   });
 
-  it("records a test mistake and advances only when the learner continues", () => {
+  it("records a test mistake, shows the correction and lets the learner try again", () => {
     render(<Session handsFree={false} initial={[step("listen", word), step("inverted", word)]} onFinish={() => {}} />);
 
     fireEvent.change(screen.getByLabelText("Resposta escrita"), { target: { value: "Boa noite" } });
@@ -102,11 +100,10 @@ describe("guided spoken lesson", () => {
     fireEvent.change(screen.getByLabelText("Resposta escrita"), { target: { value: "Boa noite" } });
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
     expect(screen.getByText("Resposta correta")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Continuar" })).toBeInTheDocument();
     expect(localStorage.getItem(accountKey("nanolingo:v1"))).toContain('"status":"red"');
 
-    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
-    expect(screen.getByText("Como se diz em inglês?")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    expect(screen.getByText("Ouve e diz em português")).toBeInTheDocument();
   });
 
   it("counts a nearly identical attempt as correct without a confirmation round", () => {
@@ -125,15 +122,14 @@ describe("guided spoken lesson", () => {
     expect(screen.getByText(/Quase lá! Errar é treinar|Foi por pouco|Tudo bem errar/)).toBeInTheDocument();
   });
 
-  it("marks a word for confirmation even when the second try is correct", () => {
+  it("marks a word for confirmation even when the second try is correct", async () => {
     const onFinish = vi.fn();
     render(<Session handsFree={false} initial={[step("inverted", word)]} onFinish={onFinish} />);
     fireEvent.change(screen.getByLabelText("Resposta escrita"), { target: { value: "Good morning" } });
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
     fireEvent.change(screen.getByLabelText("Resposta escrita"), { target: { value: "Hello" } });
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
-    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
-    expect(onFinish).toHaveBeenCalledWith(expect.objectContaining({ correct: 1, struggledIds: [word.id] }));
+    await vi.waitFor(() => expect(onFinish).toHaveBeenCalledWith(expect.objectContaining({ correct: 1, struggledIds: [word.id] })), { timeout: 4000 });
   });
 });
 
@@ -180,9 +176,9 @@ describe("Portuguese meaning audio", () => {
 
     fireEvent.change(screen.getByLabelText("Resposta escrita"), { target: { value: "Cell phone" } });
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
+    act(() => { sequence.mock.calls.forEach((call) => call[1]?.onEnd?.()); vi.advanceTimersByTime(1300); });
     speak.mockClear(); sequence.mockClear();
-    fireEvent.click(screen.getByRole("button", { name: "Agora o significado" }));
-    vi.advanceTimersByTime(250);
+    act(() => { vi.advanceTimersByTime(250); });
     const meaning = sequence.mock.lastCall?.[0] ?? [];
     expect(meaning.map((part) => part.text)).toContain(translation);
     expect(meaning.every((part) => part.lang === lang)).toBe(true);
@@ -201,8 +197,9 @@ describe("Portuguese meaning audio", () => {
     render(<Session handsFree={false} initial={[step("sayEn", word), step("sayPt", word)]} onFinish={() => {}} />);
     fireEvent.change(screen.getByLabelText("Resposta escrita"), { target: { value: "Hello" } });
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
-    fireEvent.click(screen.getByRole("button", { name: "Agora o significado" }));
     vi.advanceTimersByTime(250);
+    act(() => { sequence.mock.calls.forEach((call) => call[1]?.onEnd?.()); vi.advanceTimersByTime(1300); });
+    act(() => { vi.advanceTimersByTime(250); });
     const meaning = sequence.mock.lastCall?.[0] ?? [];
     expect(meaning.map((part) => part.text)).toContain("Olá");
     expect(meaning.every((part) => part.lang === "pt-PT")).toBe(true);
