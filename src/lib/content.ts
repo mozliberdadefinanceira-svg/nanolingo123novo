@@ -14,9 +14,11 @@ export type Word = {
   /** Personal objects can have a device-local photo or an emoji visual. */
   image?: string | undefined;
   emoji?: string | undefined;
+  /** Combined phrase built from expressions already learned; practised but not tracked as vocabulary. */
+  combo?: boolean | undefined;
 };
 /** `homework` is an optional real-life mission (TPC) shown when the topic is finished. */
-export type Topic = { id: string; title: string; emoji: string; words: Word[]; homework?: string };
+export type Topic = { id: string; title: string; emoji: string; words: Word[]; homework?: string; combos?: Word[] };
 export type Level = { n: number; stage: string; title: string; goal: string; topics: Topic[] };
 
 export { LEVELS };

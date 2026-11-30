@@ -4,7 +4,48 @@ const w = (id: string, en: string, pt: string, br?: string, alt?: string[], note
 const slug = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const v = (en: string, pt: string, br?: string, alt?: string[], note?: string): Word => w(slug(en), en, pt, br, alt, note);
 const n = (en: string, pt: string, note: string): Word => v(en, pt, undefined, undefined, note);
-const t = (id: string, title: string, emoji: string, words: Word[], homework?: string): Topic => (homework ? { id, title, emoji, words, homework } : { id, title, emoji, words });
+const t = (id: string, title: string, emoji: string, words: Word[], homework?: string): Topic => {
+  const topic: Topic = homework ? { id, title, emoji, words, homework } : { id, title, emoji, words };
+  const combos = COMBOS[id];
+  return combos ? { ...topic, combos } : topic;
+};
+/** Combined phrase from expressions already learned (this topic or earlier ones). */
+const c = (en: string, pt: string, br: string, alt: string[] = []): Word => ({ ...v(en, pt, br, alt), id: `combo-${slug(en)}`, combo: true });
+
+/** Connected phrases per topic: join what the learner already knows into everyday sentences. */
+export const COMBOS: Record<string, Word[]> = {
+  "1.1": [
+    c("Hello, how are you?", "Olá, como estás?", "Oi, como vai você?", ["ola como esta", "ola como vai", "oi como vai", "oi tudo bem"]),
+    c("Hi! I'm good, thanks!", "Oi! Estou bem, obrigado!", "Oi! Estou bem, obrigado!", ["ola estou bem obrigado", "oi estou bem obrigada", "oi to bem obrigado"]),
+    c("I'm good, thanks! See you later", "Estou bem, obrigado! Até logo", "Estou bem, obrigado! Até mais", ["estou bem obrigado ate mais", "estou bem obrigada ate logo"]),
+  ],
+  "1.2": [
+    c("Good morning, how are you?", "Bom dia, como estás?", "Bom dia, como vai você?", ["bom dia como esta", "bom dia como vai", "bom dia tudo bem"]),
+    c("Good morning! I'm good, thanks!", "Bom dia! Estou bem, obrigado!", "Bom dia! Estou bem, obrigado!", ["bom dia estou bem obrigada", "bom dia to bem obrigado"]),
+    c("Good afternoon! See you tomorrow", "Boa tarde! Até amanhã", "Boa tarde! Até amanhã"),
+    c("Goodbye, see you tomorrow", "Adeus, até amanhã", "Tchau, até amanhã", ["tchau ate amanha", "xau ate amanha"]),
+  ],
+  "1.3": [
+    c("Hello! Excuse me, please", "Olá! Com licença, por favor", "Oi! Com licença, por favor", ["oi com licenca por favor"]),
+    c("I'm good, thank you!", "Estou bem, obrigado!", "Estou bem, obrigado!", ["estou bem obrigada", "to bem obrigado"]),
+    c("Sorry! See you later", "Desculpa! Até logo", "Desculpe! Até mais", ["desculpe ate logo", "desculpa ate mais"]),
+  ],
+  "1.4": [
+    c("Hello, my name is Ana", "Olá, o meu nome é Ana", "Oi, meu nome é Ana", ["ola meu nome e ana", "oi o meu nome e ana", "ola chamo me ana"]),
+    c("Hi! Nice to meet you", "Oi! Prazer em conhecer", "Oi! Prazer em conhecer", ["ola prazer em conhecer", "oi muito prazer", "ola muito prazer"]),
+    c("Good morning! What is your name?", "Bom dia! Como te chamas?", "Bom dia! Qual é o seu nome?", ["bom dia qual e o seu nome", "bom dia como e o teu nome"]),
+    c("Nice to meet you. See you tomorrow", "Prazer em conhecer. Até amanhã", "Prazer em conhecer. Até amanhã", ["muito prazer ate amanha"]),
+  ],
+  "1.5": [
+    c("Hello, I am from Mozambique", "Olá, eu sou de Moçambique", "Oi, eu sou de Moçambique", ["ola sou de mocambique", "oi sou de mocambique"]),
+    c("Nice to meet you. Where are you from?", "Prazer em conhecer. De onde és?", "Prazer em conhecer. De onde você é?", ["muito prazer de onde voce e", "prazer de onde es"]),
+    c("My name is Ana and I am a student", "O meu nome é Ana e sou estudante", "Meu nome é Ana e sou estudante", ["meu nome e ana e eu sou estudante", "o meu nome e ana e eu sou estudante"]),
+  ],
+  "1.6": [
+    c("Good morning! What time is it?", "Bom dia! Que horas são?", "Bom dia! Que horas são?"),
+    c("Thank you! See you on Monday", "Obrigado! Até segunda-feira", "Obrigado! Até segunda-feira", ["obrigada ate segunda", "obrigado ate segunda"]),
+  ],
+};
 
 /** A voz-first path: useful chunks first, then natural conversation and real-world listening. */
 export const LEVELS: Level[] = [

@@ -27,10 +27,12 @@ let k = 0;
 let keyboardPreferred = false;
 export const step = (type: StepType, word: Word): Step => ({ type, word, key: k++ });
 
-export function lessonSteps(words: Word[]): Step[] {
+export function lessonSteps(words: Word[], combos: Word[] = []): Step[] {
   const guided = words.flatMap((w) => [step("sayEn", w), step("sayPt", w)]);
   const ex = shuffle(words.flatMap((w) => [step("listen", w), step("inverted", w)]));
-  return [...guided, ...ex];
+  // Connected phrases come last, once every piece has been taught, so the learner joins them into real sentences.
+  const joined = combos.flatMap((w) => [step("inverted", w), step("listen", w)]);
+  return [...guided, ...ex, ...joined];
 }
 export const drillSteps = (words: Word[]) => shuffle(words.flatMap((w) => [step("listen", w), step("inverted", w)]));
 
@@ -273,7 +275,7 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
     if (!ok) struggled.current.add(s.word.id);
     if (!ok) tried.current.add(s.key);
     // Teaching mistakes are practice, not failures: stay put without adding a red mark.
-    if (ok || !teaching) recordAnswer(s.word.id, ok, helped || teaching);
+    if ((ok || !teaching) && !s.word.combo) recordAnswer(s.word.id, ok, helped || teaching);
     setFb(ok ? { ok, heard } : { ok, heard, final: true });
     if (ok) setCorrect((c) => c + 1);
     else if (!teaching) setWrong((w) => (w.includes(s.word.id) ? w : [...w, s.word.id]));

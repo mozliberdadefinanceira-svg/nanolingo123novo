@@ -39,7 +39,7 @@ function Lesson() {
   const nav = useNavigate();
   const topic = topicById(id);
   const [steps] = useState(() => topic
-    ? lessonSteps(injectFocus([...topic.words, ...selectPersonalItems(getPersonalItems(), 2)], focusWords(p), 2))
+    ? lessonSteps(injectFocus([...topic.words, ...selectPersonalItems(getPersonalItems(), 2)], focusWords(p), 2), topic.combos)
     : []);
   const [done, setDone] = useState<SessionResult | null>(null);
   const plan = useQuery({ queryKey: ["my-plan"], queryFn: () => getMyPlan(), staleTime: 60000 });
