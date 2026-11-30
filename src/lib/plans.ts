@@ -38,6 +38,8 @@ export function paymentSupportLink(id: string, reason: string) {
 export const reviewSchema = z.object({ id: z.string().uuid(), approve: z.boolean(), reason: z.string().trim().max(1000).default("") })
   .refine(r => r.approve || r.reason.length >= 3, "Escreve o motivo da rejeição.");
 export const setPlanSchema = z.object({ userId: z.string().uuid(), plan: z.enum(["free", "basic", "advanced"]) });
+/** Admin uploads use UUID filenames; rejecting traversal keeps signed URLs inside that flat image set. */
+export const paymentImagePathSchema = z.string().trim().min(1).max(300).regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]*\.[a-zA-Z0-9]{1,10}$/, "Imagem inválida.");
 
 /** Paid plans last exactly 3 months from activation. */
 export const PLAN_MONTHS = 3;

@@ -6,11 +6,10 @@ import { Check, Copy, Pencil, Wallet as WalletIcon } from "lucide-react";
 import { Shell } from "@/components/Shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { supabase } from "@/integrations/supabase/client";
 import { inviteLink } from "@/lib/referral";
 import { PUBLIC_APP_ORIGIN } from "@/lib/whatsapp-share";
 import { getPartnerOverview, requestWithdrawal, savePayout, type PartnerOverview } from "@/lib/partners.functions";
-import { getCheckout } from "@/lib/plans.functions";
+import { getCheckout, getPaymentImageUrl } from "@/lib/plans.functions";
 import { availableBalance, canWithdraw, commissionStatus, insufficientMessage, money, PIX_KEY_TYPES, type Currency, type PixKeyType } from "@/lib/partners";
 import { asPlan, PLAN_LABEL } from "@/lib/plans";
 
@@ -38,7 +37,12 @@ function CopyBtn({ value, label }: { value: string; label: string }) {
 }
 function SignedIcon({ path, alt }: { path: string; alt: string }) {
   const [url, setUrl] = useState("");
-  useEffect(() => { if (path) void supabase.storage.from("payment-images").createSignedUrl(path, 3600).then(r => setUrl(r.data?.signedUrl ?? "")); }, [path]);
+  useEffect(() => {
+    let active = true;
+    if (!path) { setUrl(""); return; }
+    void getPaymentImageUrl({ data: { path } }).then(signed => { if (active) setUrl(signed); }).catch(() => { if (active) setUrl(""); });
+    return () => { active = false; };
+  }, [path]);
   return url ? <img src={url} alt={alt} className="size-6 rounded object-contain" /> : null;
 }
 export function PixIcon() { return <span aria-hidden className="flex size-6 items-center justify-center rounded bg-primary text-[10px] font-black text-primary-foreground">PIX</span>; }

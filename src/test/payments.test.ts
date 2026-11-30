@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { paymentSettingsSchema, readPaymentSettings } from "@/lib/payments";
+import { paymentImagePathSchema } from "@/lib/plans";
 
 describe("payment settings", () => {
   it("fills every missing field with empty values", () => {
@@ -14,5 +15,10 @@ describe("payment settings", () => {
   });
   it("rejects a price that is not a number", () => {
     expect(paymentSettingsSchema.safeParse({ mz: { basic: "abc" }, br: {} }).success).toBe(false);
+  });
+  it("allows admin image filenames but rejects traversal and arbitrary paths", () => {
+    expect(paymentImagePathSchema.safeParse("9b4f8f7e-32d2-4c3b-9f3b-31f36de0e6a0.png").success).toBe(true);
+    expect(paymentImagePathSchema.safeParse("../payment-proofs/private.pdf").success).toBe(false);
+    expect(paymentImagePathSchema.safeParse("other-bucket/receipt.jpg").success).toBe(false);
   });
 });

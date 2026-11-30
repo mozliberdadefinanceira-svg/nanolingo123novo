@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "Students read payment images" ON storage.objects;

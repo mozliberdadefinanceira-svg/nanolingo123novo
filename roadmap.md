@@ -1,9 +1,13 @@
 # NanoLingo — expansão da trilha
 
+## Targeted storage security finding
+- [x] Load and fix only `lov_db_storage_objects_owner_unbound_v1_2a56cdb9d6d605d7`.
+- [x] Remove broad student reads, preserve authenticated signed checkout images, verify direct access is denied, and mark the finding resolved; no other finding changed.
+
 ## Áudios prontos das aulas e boas-vindas
-- [ ] Gerar áudios bilingues reais, sem depender do motor de voz do aparelho.
-- [ ] Reproduzir automaticamente as explicações das aulas e as boas-vindas, com alternativa segura.
-- [ ] Testar o fluxo falado e o microfone no navegador e executar a suíte.
+- [x] Gerar 5.408 trechos bilingues reais em 39 coleções, sem depender do motor de voz do aparelho.
+- [x] Reproduzir automaticamente as explicações das aulas e as boas-vindas no primeiro toque, com alternativa segura.
+- [x] Verificar aula, pronúncia, boas-vindas e dois turnos automáticos de microfone no navegador com conta temporária; 280 testes passam, sem teste em Android físico.
 
 ## Ritmo falado e microfone no Android
 - [x] Corrigir fallback português pt-BR e recuperação sem saltar explicações.

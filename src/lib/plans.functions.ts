@@ -5,7 +5,23 @@ import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAdminRole } from "./admin";
 import { readPaymentSettings } from "./payments";
-import { asPlan, planExpiry, paymentRequestSchema, reviewSchema, setPlanSchema } from "./plans";
+import { asPlan, planExpiry, paymentImagePathSchema, paymentRequestSchema, reviewSchema, setPlanSchema } from "./plans";
+
+export const getPaymentImageUrl = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ path: paymentImagePathSchema }).parse(input))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const result = await supabaseAdmin.storage.from("payment-images").createSignedUrl(data.path, 3600);
+    if (result.error || !result.data?.signedUrl) throw new Error("Não foi possível abrir a imagem de pagamento.");
+    const signed = new URL(result.data.signedUrl);
+    const publicBase = process.env["VITE_SUPABASE_URL"];
+    if (publicBase) {
+      const browserBase = new URL(publicBase);
+      signed.protocol = browserBase.protocol;
+      signed.host = browserBase.host;
+    }
+    return signed.toString();
+  });
 
 export const getMyPlan = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const { data, error } = await context.supabase.rpc("my_plan");

@@ -11,7 +11,7 @@ import { Shell } from "@/components/Shell";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
-import { submitPaymentRequest } from "@/lib/plans.functions";
+import { getPaymentImageUrl, submitPaymentRequest } from "@/lib/plans.functions";
 import { asPlan, countryForMethod, daysLeft, maskPixCode, METHODS, paymentSupportLink, PLAN_LABEL, purchasablePlans, type Method } from "@/lib/plans";
 import { PaymentLogo } from "@/components/PaymentLogos";
 
@@ -35,7 +35,12 @@ type Paid = "basic" | "advanced"; type PayMethod = "mpesa" | "emola" | "pix";
 
 function SignedImage({ path, alt, className = "max-h-56 rounded-lg border border-border object-contain" }: { path: string; alt: string; className?: string }) {
   const [url, setUrl] = useState("");
-  useEffect(() => { if (path) void supabase.storage.from("payment-images").createSignedUrl(path, 3600).then(r => setUrl(r.data?.signedUrl ?? "")); }, [path]);
+  useEffect(() => {
+    let active = true;
+    if (!path) { setUrl(""); return; }
+    void getPaymentImageUrl({ data: { path } }).then(signed => { if (active) setUrl(signed); }).catch(() => { if (active) setUrl(""); });
+    return () => { active = false; };
+  }, [path]);
   return url ? <img src={url} alt={alt} className={className} /> : null;
 }
 function Row({ label, value, shown }: { label: string; value: string; shown?: string }) {
