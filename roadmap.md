@@ -1,5 +1,10 @@
 # NanoLingo — expansão da trilha
 
+## Ritmo falado e microfone no Android
+- [x] Corrigir fallback português pt-BR e recuperação sem saltar explicações.
+- [x] Ensinar inglês → significado → repetir inglês → microfone → elogio → compreensão em português, com transições curtas.
+- [x] Testar falhas de voz e verificar a aula autenticada com motores simulados; 268 testes passam, microfone abre 13–21 ms após a fala, sem teste em Android físico.
+
 ## Organização administrativa
 - [x] Separar saques pendentes do histórico e filtrar por país e período.
 - [x] Filtrar alunos por contas de hoje, ontem ou desta semana, mantendo país em destaque.

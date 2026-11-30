@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { speak, speakGuided, speakSequence, cancelSpeech, primeSpeechOnFirstTap, CANCEL_GAP_MS } from "@/lib/speech";
+import { speak, speakGuided, speakSequence, cancelSpeech, primeSpeechOnFirstTap, CANCEL_GAP_MS, SPEECH_STALL_MS } from "@/lib/speech";
 import { unlockHandsFree } from "@/lib/handsfree";
 
 class FakeUtterance {
@@ -75,10 +75,10 @@ describe("guided audio playback", () => {
     const error = vi.fn();
     speakSequence([{ text: "key", lang: "en-US" }], { onError: error });
     expect(spoken).toHaveLength(1);
-    vi.advanceTimersByTime(6100);
+    vi.advanceTimersByTime(SPEECH_STALL_MS + CANCEL_GAP_MS);
     expect(spoken).toHaveLength(2);
     expect(error).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(6100);
+    vi.advanceTimersByTime(SPEECH_STALL_MS);
     expect(error).toHaveBeenCalledOnce();
   });
   it("waits a moment after cancelling speech that was still playing", () => {
@@ -114,7 +114,7 @@ describe("guided audio playback", () => {
     delayedVoices();
     speak("Olá!", { lang: "pt-PT" });
     expect(spoken).toHaveLength(1);
-    expect(spoken[0]?.lang).toBe("pt-PT");
+    expect(spoken[0]?.lang).toBe("pt-BR");
     expect(spoken[0]?.voice).toBeFalsy();
   });
   it("uses a Portuguese voice when one is listed", () => {
@@ -129,6 +129,7 @@ describe("guided audio playback", () => {
     speakSequence([{ text: "Ouve.", lang: "pt-BR" }, { text: "Hello", lang: "en-US" }]);
     expect(spoken.map((audio) => audio.lang)).toEqual(["pt-BR"]);
     spoken[0]?.onend?.();
+    vi.advanceTimersByTime(0);
     expect(spoken.map((audio) => audio.lang)).toEqual(["pt-BR", "en-US"]);
     expect(spoken[1]?.voice).toEqual({ lang: "en-US" });
   });
@@ -136,8 +137,10 @@ describe("guided audio playback", () => {
     speakSequence([{ text: "Ouve em inglês.", lang: "pt-PT" }, { text: "Hello", lang: "en-US" }, { text: "Agora fala em inglês.", lang: "pt-PT" }]);
     expect(spoken.map((audio) => audio.lang)).toEqual(["pt-PT"]);
     spoken[0]?.onend?.();
+    vi.advanceTimersByTime(0);
     expect(spoken.map((audio) => audio.lang)).toEqual(["pt-PT", "en-US"]);
     spoken[1]?.onend?.();
+    vi.advanceTimersByTime(0);
     expect(spoken.map((audio) => audio.lang)).toEqual(["pt-PT", "en-US", "pt-PT"]);
   });
   it("does not resume instructions after the microphone cancels playback", () => {
@@ -145,6 +148,38 @@ describe("guided audio playback", () => {
     cancelSpeech();
     spoken[0]?.onend?.();
     expect(spoken).toHaveLength(1);
+  });
+  it("uses pt-BR when pt-PT is requested and no Portuguese voices are listed", () => {
+    delayedVoices();
+    speakSequence([{ text: "Olá. Agora repete.", lang: "pt-PT" }]);
+    expect(spoken[0]?.lang).toBe("pt-BR");
+    expect(spoken[0]?.voice).toBeNull();
+  });
+  it("retries a failed Portuguese sentence in pt-BR instead of skipping to the microphone", () => {
+    const end = vi.fn(); const error = vi.fn();
+    speakSequence([{ text: "Hello", lang: "en-US" }, { text: "Significa olá.", lang: "pt-PT" }], { onEnd: end, onError: error });
+    spoken[0]?.onend?.(); vi.advanceTimersByTime(0);
+    spoken[1]?.onerror?.(); vi.advanceTimersByTime(CANCEL_GAP_MS);
+    expect(spoken[2]?.lang).toBe("pt-BR");
+    expect(spoken[2]?.text).toBe("Significa olá.");
+    expect(end).not.toHaveBeenCalled();
+    spoken[1]?.onend?.(); // A late event from the abandoned voice cannot unlock the mic.
+    expect(end).not.toHaveBeenCalled();
+    spoken[2]?.onend?.();
+    expect(end).toHaveBeenCalledOnce(); expect(error).not.toHaveBeenCalled();
+  });
+  it("never reports completion when Portuguese remains silent after audible English", () => {
+    const end = vi.fn(); const error = vi.fn();
+    speakSequence([{ text: "Hello", lang: "en-US" }, { text: "Significa olá.", lang: "pt-PT" }], { onEnd: end, onError: error });
+    spoken[0]?.onend?.(); vi.advanceTimersByTime(0);
+    vi.advanceTimersByTime(SPEECH_STALL_MS * 2 + CANCEL_GAP_MS);
+    expect(end).not.toHaveBeenCalled(); expect(error).toHaveBeenCalledOnce();
+  });
+  it("retries a broken pt-PT pack by pt-BR tag even when only pt-PT is listed", () => {
+    const load = delayedVoices(); load([{ lang: "pt-PT" }]);
+    speakSequence([{ text: "Olá", lang: "pt-PT" }]);
+    spoken[0]?.onerror?.(); vi.advanceTimersByTime(CANCEL_GAP_MS);
+    expect(spoken[1]?.lang).toBe("pt-BR"); expect(spoken[1]?.voice).toBeNull();
   });
   it.each(["pt-PT", "pt-BR"])("prefers the requested Portuguese voice %s", (lang) => {
     const voices = [{ lang: "pt-BR" }, { lang: "pt-PT" }];

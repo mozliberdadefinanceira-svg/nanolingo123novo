@@ -124,7 +124,7 @@ export function MicButton({ lang, onResult, disabled, answer, practice, autoStar
       >
         <Mic className={compact ? "h-7 w-7" : "h-11 w-11"} />
       </button>
-      <span className={compact ? "text-[11px] font-semibold text-muted-foreground" : "text-sm font-semibold text-muted-foreground"}>{on ? (voice.ready ? "🎙️ Ouvindo… fala agora" : "🎙️ A abrir o microfone…") : "Toca no microfone e fala"}</span>
+      <span role="status" className={compact ? "text-[11px] font-semibold text-muted-foreground" : "text-sm font-semibold text-muted-foreground"}>{on ? (voice.ready ? "🟢 Pode falar agora" : "🎙️ A abrir o microfone…") : "Toca no microfone e fala"}</span>
       <VoiceLive compact={compact} on={on} ready={voice.ready} speaking={voice.speaking} interim={voice.interim} message={voice.message} error={voice.error} answer={answer} practice={practice} onKeyboard={() => { keyboardPreferred = true; setKb(true); }} />
       <button onClick={() => { keyboardPreferred = true; setKb(true); }} className={`flex items-center gap-1 ${compact ? "text-[10px]" : "text-xs"} text-muted-foreground underline`}><Keyboard className="h-3 w-3" />Usar teclado</button>
     </div>
@@ -179,17 +179,19 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
   const s = queue[i];
   const nextRef = useRef<() => void>(() => {});
   const autoEnd = () => { setAudioProblem(false); if (automatic && s) { setAutoStep(s.key); setAutoRequest((value) => value + 1); } };
-  // Silent speech must not stall hands-free practice: the instruction stays on screen and the mic still opens.
   // Failed speech never opens the mic into silence: show the audio button and wait for the learner.
   // A cold speech engine often drops the first try: retry once by itself before asking for a tap.
   const audioRetried = useRef<number | null>(null);
+  const audioRetryTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => { clearTimeout(audioRetryTimer.current); }, [s?.key, gated]);
   const instructionRef = useRef<() => void>(() => {});
   const audioFailed = () => {
     setListening(false); setAutoStep(null);
     if (s && audioRetried.current !== s.key) {
       audioRetried.current = s.key;
       const revision = speechRevision();
-      setTimeout(() => { if (speechRevision() === revision) instructionRef.current(); }, 800);
+      clearTimeout(audioRetryTimer.current);
+      audioRetryTimer.current = setTimeout(() => { if (speechRevision() === revision) instructionRef.current(); }, 300);
       return;
     }
     setAudioProblem(true);
@@ -219,7 +221,7 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
         speak(guidanceVoiceOn(p) ? `Muito bem! Em português significa: ${ptOf(s.word, loc)}. Agora toca no microfone e diz em português.` : ptOf(s.word, loc), { lang: speechLang("pt", loc) });
       } else if (guidanceVoiceOn(p)) stop = speakSequence(lessonInstruction(s.type, s.word, loc));
       else if (s.type !== "inverted") speak(s.word.en);
-    }, 250);
+    }, 0);
     return () => { clearTimeout(audio); stop?.(); };
   }, [i, s?.key, loc, p.guidanceVoice, automatic, retry, gated]);
 

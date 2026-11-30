@@ -3,8 +3,8 @@ import { speechPrimed } from "./speech";
 let unlocked = false;
 const listeners = new Set<() => void>();
 
-/** Pause after speech ends before the mic opens — phones keep the audio channel busy briefly. */
-export const AUTO_MIC_DELAY = 350;
+/** Open on the next event-loop turn after native speech completion, without an artificial pause. */
+export const AUTO_MIC_DELAY = 0;
 /** Silent turns before an exercise moves on (teaching steps re-teach instead). */
 export const MAX_SILENCES = 3;
 /** Calm pause after a silence prompt before the mic reopens, so it never flickers open/closed. */

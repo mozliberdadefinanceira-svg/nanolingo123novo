@@ -12,7 +12,7 @@ export function lessonInstruction(type: string, word: Word, locale: Locale, hand
     const en = { text: word.en, lang: "en-US" };
     if (type === "sayPt") return [{ text: `Agora o significado. Em português significa: ${ptOf(word, locale)}. E o que significa esta palavra em português?`, lang }];
     if (type === "inverted") return [{ text: `Como se diz em inglês: ${ptOf(word, locale)}? Responde em inglês.`, lang }];
-    if (type === "sayEn") return [en, { text: `Em português significa: ${ptOf(word, locale)}. Agora repete em inglês.`, lang }];
+    if (type === "sayEn") return [en, { text: `Em português significa: ${ptOf(word, locale)}. Agora repete comigo em inglês:`, lang }, en];
     return [en, { text: "Agora diz o significado em português.", lang }];
   }
   if (type === "sayPt") return [{ text: `Muito bem! Em português significa: ${ptOf(word, locale)}. Agora toca no microfone e diz em português.`, lang }];

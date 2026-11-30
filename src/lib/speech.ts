@@ -124,12 +124,14 @@ function americanVoice(synth: SpeechSynthesis, lang: string) {
   const tag = (voice: SpeechSynthesisVoice) => voice.lang.replace(/_/g, "-").toLowerCase();
   const requested = lang.toLowerCase();
   return voices.find((voice) => tag(voice) === requested) ??
+    (requested.startsWith("pt") ? voices.find((voice) => tag(voice) === "pt-br") : undefined) ??
     voices.find((voice) => tag(voice).split("-")[0] === requested.split("-")[0]);
 }
 
 function utterance(text: string, synth: SpeechSynthesis, rate: number, lang = "en-US") {
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = lang;
+  // Android can synthesise pt-BR without listing voices, but often cannot synthesise pt-PT.
+  u.lang = lang.toLowerCase().startsWith("pt") ? "pt-BR" : lang;
   u.rate = rate;
   const voice = americanVoice(synth, lang);
   if (voice) { u.voice = voice; u.lang = voice.lang.replace(/_/g, "-"); }
@@ -151,9 +153,7 @@ function queueSpeech(synth: SpeechSynthesis, audio: SpeechSynthesisUtterance, ru
   const portuguese = audio.lang.toLowerCase().startsWith("pt");
   const play = () => {
     if (run !== speechRun) return false;
-    const voice = americanVoice(synth, audio.lang);
-    // No listed voice is fine: most engines still speak from the language tag alone.
-    if (voice) { audio.voice = voice; audio.lang = voice.lang.replace(/_/g, "-"); }
+    // utterance() already resolved the voice; preserve explicit pt-BR recovery tags.
     if (portuguese) window.dispatchEvent(new CustomEvent("nanolingo:portuguese-voice", { detail: true }));
     try { synth.resume(); } catch { /* ignore */ }
     synth.speak(audio);
@@ -186,7 +186,7 @@ function queueSpeech(synth: SpeechSynthesis, audio: SpeechSynthesisUtterance, ru
 /** Chrome on Android silently drops an utterance spoken soon after cancel(). */
 export const CANCEL_GAP_MS = 250;
 /** An utterance that has not started by now was dropped by the engine. */
-export const SPEECH_STALL_MS = 4000;
+export const SPEECH_STALL_MS = 2000;
 let lastCancel = -Infinity;
 function hardCancel(synth: SpeechSynthesis) { synth.cancel(); lastCancel = Date.now(); }
 function afterCancel(synth: SpeechSynthesis, run: number, start: () => void) {
@@ -222,34 +222,46 @@ export function speakSequence(parts: SpokenPart[], callbacks: { onEnd?: () => vo
   const synth = window.speechSynthesis;
   const run = newSpeechRun();
   let watchdog: ReturnType<typeof setTimeout> | undefined;
-  let spokeAny = false;
-  let current = 0;
+  let finished = false;
   const fail = () => {
     clearTimeout(watchdog);
-    if (run !== speechRun) return;
-    // One stuck part must not silence the whole turn: skip ahead once something was heard.
-    if (spokeAny) { hardCancel(synth); setTimeout(() => next(current + 1), CANCEL_GAP_MS); return; }
+    if (run !== speechRun || finished) return;
+    finished = true;
+    // Never skip a silent explanation and report success: only real onend unlocks the mic.
     cancelSpeech(); callbacks.onError?.();
   };
   const next = (index: number, attempt = 0) => {
-    current = index;
-    if (run !== speechRun) return;
+    if (run !== speechRun || finished) return;
     const part = parts[index];
-    if (!part) { clearTimeout(watchdog); callbacks.onEnd?.(); return; }
-    const audio = utterance(part.text, synth, part.slow ? 0.55 : 0.95, part.lang);
+    if (!part) { finished = true; clearTimeout(watchdog); callbacks.onEnd?.(); return; }
+    const fallback = attempt > 0 && part.lang.toLowerCase().startsWith("pt");
+    const audio = utterance(part.text, synth, part.slow ? 0.55 : 0.95, fallback ? "pt-BR" : part.lang);
+    if (fallback && !synth.getVoices().some((voice) => voice.lang.replace(/_/g, "-").toLowerCase() === "pt-br")) {
+      audio.voice = null; audio.lang = "pt-BR";
+    }
     let started = false;
-    // An utterance that never starts was dropped by the engine: speak it once more before failing.
-    const stalled = () => {
-      if (run !== speechRun || started) return;
+    let settled = false;
+    const recover = () => {
+      if (run !== speechRun || settled || finished) return;
+      settled = true;
+      clearTimeout(watchdog);
       if (attempt > 0) { fail(); return; }
-      hardCancel(synth); synth.resume();
+      // Retry this same sentence (pt-BR for Portuguese), not the next one.
+      hardCancel(synth);
+      try { synth.resume(); } catch { /* recovery remains bounded */ }
       setTimeout(() => next(index, attempt + 1), CANCEL_GAP_MS);
     };
     clearTimeout(watchdog);
-    watchdog = setTimeout(stalled, SPEECH_STALL_MS);
-    audio.onstart = () => { started = true; clearTimeout(watchdog); watchdog = setTimeout(fail, 60000); };
-    audio.onend = () => { started = true; spokeAny = true; clearTimeout(watchdog); next(index + 1); };
-    queueSpeech(synth, audio, run, fail);
+    watchdog = setTimeout(() => { if (!started) recover(); }, SPEECH_STALL_MS);
+    audio.onstart = () => { if (settled) return; started = true; clearTimeout(watchdog); watchdog = setTimeout(recover, Math.max(8000, part.text.length * 150)); };
+    audio.onend = () => {
+      if (settled) return;
+      settled = true; clearTimeout(watchdog);
+      // Leave the native onend callback before switching voices; no audible pause or cancel().
+      if (index + 1 === parts.length) next(index + 1);
+      else setTimeout(() => next(index + 1), 0);
+    };
+    try { queueSpeech(synth, audio, run, recover); } catch { recover(); }
   };
   afterCancel(synth, run, () => next(0));
   return () => { clearTimeout(watchdog); if (run === speechRun) cancelSpeech(); };

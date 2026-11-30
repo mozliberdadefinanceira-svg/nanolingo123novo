@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Session, step } from "@/components/Session";
 import { DEFAULT, update } from "@/lib/progress";
-import { cancelSpeech, speakSequence } from "@/lib/speech";
+import { cancelSpeech, speakSequence, speechRevision } from "@/lib/speech";
 import type { ReactNode } from "react";
 import { unlockHandsFree } from "@/lib/handsfree";
 vi.mock("@tanstack/react-router", () => ({ Link: ({ children }: { children: ReactNode }) => <a>{children}</a> }));
@@ -31,19 +31,23 @@ class Recognition {
   }
 }
 const word = { id: "handsfree-key", en: "key", pt: "chave" };
+let clock = Date.now();
 async function time(ms: number) { await act(async () => { await vi.advanceTimersByTimeAsync(ms); }); }
 async function finishAudio() {
   // Each onend queues exactly the next spoken part.
   let cursor = 0;
+  const revision = speechRevision();
   while (cursor < audios.length) {
     const audio = audios[cursor++];
-    if (audio) await act(async () => { audio.onend?.(); });
+    if (audio) await act(async () => { audio.onend?.(); await vi.advanceTimersByTimeAsync(0); });
+    if (speechRevision() !== revision) break;
   }
-  audios.length = 0;
+  audios.splice(0, cursor);
 }
 beforeEach(() => {
   unlockHandsFree();
-  vi.useFakeTimers(); audios.length = 0; microphones.length = 0;
+  clock += 3_600_000;
+  vi.useFakeTimers({ now: clock }); audios.length = 0; microphones.length = 0;
   update(() => ({ ...DEFAULT, locale: "mz" }));
   vi.stubGlobal("SpeechSynthesisUtterance", Audio);
   vi.stubGlobal("SpeechRecognition", Recognition);
@@ -114,14 +118,14 @@ describe("hands-free lesson turns", () => {
     expect(audios.length).toBeGreaterThan(1);
     expect(screen.queryByRole("button", { name: /Ativar áudio/ })).toBeNull();
     await act(async () => { audios.at(-1)?.onerror?.(); });
-    await time(5000);
+    await time(20000);
     expect(microphones).toHaveLength(0);
     expect(screen.getByRole("button", { name: /Ativar áudio/ })).toBeInTheDocument();
     expect(screen.getByRole("alert")).toBeInTheDocument();
   });
   it("pausing hands-free cancels a pending automatic microphone opening", async () => {
     render(<Session handsFree initial={[step("sayEn", word)]} onFinish={() => {}} />);
-    await time(250); await finishAudio();
+    await time(250);
     fireEvent.click(screen.getByRole("button", { name: "Mãos-livres ligado" }));
     await time(1000);
     expect(microphones).toHaveLength(0);
@@ -134,6 +138,9 @@ describe("hands-free lesson turns", () => {
     expect(microphones).toHaveLength(0);
     const end = vi.fn(); const error = vi.fn();
     speakSequence([{ text: "key", lang: "en-US" }], { onEnd: end, onError: error });
+    await time(250);
+    audios.at(-1)?.onerror?.();
+    await time(250);
     audios.at(-1)?.onerror?.();
     expect(error).toHaveBeenCalledOnce(); expect(end).not.toHaveBeenCalled();
   });

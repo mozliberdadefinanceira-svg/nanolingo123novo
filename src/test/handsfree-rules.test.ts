@@ -2,9 +2,8 @@ import { describe, expect, it } from "vitest";
 import { AUTO_MIC_DELAY, silenceAction, shouldRevealAfterMiss } from "@/lib/handsfree";
 
 describe("hands-free rules", () => {
-  it("waits between 300 and 400ms before opening the mic", () => {
-    expect(AUTO_MIC_DELAY).toBeGreaterThanOrEqual(300);
-    expect(AUTO_MIC_DELAY).toBeLessThanOrEqual(400);
+  it("opens the mic after speech without an artificial delay", () => {
+    expect(AUTO_MIC_DELAY).toBe(0);
   });
   it("retries silence instead of switching to manual", () => {
     expect(silenceAction(1, false, "no-speech")).toBe("retry");
