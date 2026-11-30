@@ -4,7 +4,7 @@ const w = (id: string, en: string, pt: string, br?: string, alt?: string[], note
 const slug = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const v = (en: string, pt: string, br?: string, alt?: string[], note?: string): Word => w(slug(en), en, pt, br, alt, note);
 const n = (en: string, pt: string, note: string): Word => v(en, pt, undefined, undefined, note);
-const t = (id: string, title: string, emoji: string, words: Word[]): Topic => ({ id, title, emoji, words });
+const t = (id: string, title: string, emoji: string, words: Word[], homework?: string): Topic => (homework ? { id, title, emoji, words, homework } : { id, title, emoji, words });
 
 /** A voz-first path: useful chunks first, then natural conversation and real-world listening. */
 export const LEVELS: Level[] = [
@@ -15,13 +15,13 @@ export const LEVELS: Level[] = [
     goal: "Cumprimentar, apresentar-se e usar as primeiras frases sem medo.",
     topics: [
       t("1.1", "Cumprimentos", "👋", [
-        w("hello", "Hello", "Olá", "Oi", ["ola", "oi"]),
-        w("hi", "Hi", "Oi", "Oi", ["ola"]),
-        w("goodbye", "Goodbye", "Adeus", "Tchau", ["xau", "tchau", "adeus"]),
-        w("seeyou", "See you later", "Até logo", "Até mais", ["ate logo", "ate mais", "ate ja"]),
-        w("howareyou", "How are you?", "Como estás?", "Como vai você?", ["como esta", "como vai", "tudo bem"]),
-        w("greeting-welcome", "Welcome!", "Bem-vindo!", "Bem-vindo!", ["bem vinda", "bem vindos", "bem vindas"]),
-      ]),
+        w("hi", "Hi", "Oi", "Oi", ["ola", "oi"], "Hi é o cumprimento descontraído: usa-o com amigos, colegas e família."),
+        w("hello", "Hello", "Olá", "Oi", ["ola", "oi"], "Hello é mais cuidado: usa-o com clientes, professores ou alguém que acabaste de conhecer."),
+        w("howareyou", "How are you?", "Como estás?", "Como vai você?", ["como esta", "como vai", "tudo bem"], "Depois do cumprimento, mostra interesse pela pessoa com esta pergunta."),
+        w("imgoodthanks", "I'm good, thanks!", "Estou bem, obrigado!", "Estou bem, obrigado!", ["estou bem obrigada", "to bem obrigado", "tudo bem obrigado", "bem obrigado"], "É a resposta educada quando te perguntam How are you: dizes que estás bem e agradeces."),
+        w("seeyou", "See you later", "Até logo", "Até mais", ["ate logo", "ate mais", "ate ja"], "Usa-o ao despedir-te de alguém que vais voltar a ver em breve."),
+        w("goodbye", "Goodbye", "Adeus", "Tchau", ["xau", "tchau", "adeus"], "Goodbye fecha a conversa de forma completa, sobretudo quando não vais ver a pessoa tão cedo."),
+      ], "TPC de hoje: cumprimenta três pessoas, em voz alta ou só na tua cabeça. Começa com Hi ou Hello, pergunta How are you?, responde I'm good, thanks! e despede-te com See you later ou Goodbye."),
       t("1.2", "Horários", "⏰", [
         w("goodmorning", "Good morning", "Bom dia"),
         w("goodafternoon", "Good afternoon", "Boa tarde"),

@@ -12,6 +12,8 @@ export function lessonInstruction(type: string, word: Word, locale: Locale, hand
     const en = { text: word.en, lang: "en-US" };
     if (type === "sayPt") return [{ text: "Agora o significado. Em português significa:", lang }, { text: ptOf(word, locale), lang }, { text: "E o que significa esta palavra em português?", lang }];
     if (type === "inverted") return [{ text: "Como se diz em inglês:", lang }, { text: ptOf(word, locale), lang }, { text: "Responde em inglês.", lang }];
+    // Words with a teacher note get real-life context instead of the mechanical "repete comigo" script.
+    if (type === "sayEn" && word.note) return [en, { text: `${word.note} Em português, ${ptOf(word, locale)}. Agora diz tu:`, lang }, en];
     if (type === "sayEn") return [en, { text: "Em português significa:", lang }, { text: ptOf(word, locale), lang }, { text: "Agora repete comigo em inglês:", lang }, en];
     return [en, { text: "Agora diz o significado em português.", lang }];
   }

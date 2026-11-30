@@ -15,7 +15,8 @@ export type Word = {
   image?: string | undefined;
   emoji?: string | undefined;
 };
-export type Topic = { id: string; title: string; emoji: string; words: Word[] };
+/** `homework` is an optional real-life mission (TPC) shown when the topic is finished. */
+export type Topic = { id: string; title: string; emoji: string; words: Word[]; homework?: string };
 export type Level = { n: number; stage: string; title: string; goal: string; topics: Topic[] };
 
 export { LEVELS };

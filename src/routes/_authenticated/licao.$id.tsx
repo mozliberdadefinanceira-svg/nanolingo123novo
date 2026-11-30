@@ -64,6 +64,7 @@ function Lesson() {
         <Celebrate emoji={done.struggledIds.length === 0 ? "🏆" : "💪"} seed={done.correct}
           title={done.struggledIds.length === 0 ? "Tema conquistado!" : "Tema concluído, com garra!"}
           stats={[{ label: "acertos", value: String(done.correct) }, { label: "XP hoje", value: `+${done.correct * 10}` }, { label: "falado hoje", value: formatSpoken(spokenToday(p)) }]}>
+          {topic.homework && <p className="w-full max-w-sm rounded-2xl border-2 border-primary/40 bg-primary/10 px-4 py-3 text-left text-sm"><span className="font-bold">📝 Missão prática</span><br />{topic.homework}</p>}
           <p className="text-muted-foreground">O próximo tema já está aberto para ti.</p>
           {done.struggledIds.length > 0 && (
             <>

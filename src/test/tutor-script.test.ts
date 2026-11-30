@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { lessonInstruction } from "@/lib/guidance";
 import { praiseLine, SILENCE_PAUSE } from "@/lib/handsfree";
-import { ptOf, ALL_WORDS } from "@/lib/content";
+import { ptOf, ALL_WORDS, LEVELS } from "@/lib/content";
 
-const word = ALL_WORDS[0];
+const word = ALL_WORDS.find((w) => !w.note);
 if (!word) throw new Error("Missing lesson vocabulary");
 describe("hands-free tutor script", () => {
   it("teaches the meaning before asking to repeat in English", () => {
@@ -25,4 +25,18 @@ describe("tutor speech stays short", () => {
     expect(parts[4]?.text).toBe(word.en);
     expect(lessonInstruction("sayPt", word, "pt" as never, true).every((part) => part.lang === "pt-PT")).toBe(true);
   });
+});
+
+describe("topic 1.1 greetings teach like a teacher", () => {
+  const topic = LEVELS[0]?.topics[0];
+  it("follows a connected conversation order", () =>
+    expect(topic?.words.map((w) => w.en)).toEqual(["Hi", "Hello", "How are you?", "I'm good, thanks!", "See you later", "Goodbye"]));
+  it("explains real-life use instead of the mechanical repeat prompt", () => {
+    const hello = topic?.words.find((w) => w.en === "Hello");
+    if (!hello) throw new Error("Missing Hello");
+    const text = lessonInstruction("sayEn", hello, "mz", true).map((p) => p.text).join(" ");
+    expect(text).toContain("clientes");
+    expect(text).not.toContain("repete comigo");
+  });
+  it("ends with a practical homework mission", () => expect(topic?.homework).toContain("TPC"));
 });
