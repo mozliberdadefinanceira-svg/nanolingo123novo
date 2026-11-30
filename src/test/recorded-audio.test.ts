@@ -34,7 +34,7 @@ describe("recorded bilingual lessons", () => {
     for (const locale of ["mz", "br"] as Locale[]) {
       for (const word of LEVELS.flatMap((level) => level.topics.flatMap((topic) => topic.words))) {
         for (const type of ["sayEn", "sayPt", "listen", "inverted"]) {
-          expect(recordedClip(lessonInstruction(type, word, locale, true), true), `${locale} ${type} ${word.id}`).toBeDefined();
+          expect(recordedSequence(lessonInstruction(type, word, locale, true), true), `${locale} ${type} ${word.id}`).toBeDefined();
         }
         expect(recordedClip([{ text: word.en, lang: "en-US" }], true), word.id).toBeDefined();
         expect(recordedClip([{ text: ptOf(word, locale), lang: locale === "br" ? "pt-BR" : "pt-PT" }], true), `${locale} ${word.id}`).toBeDefined();

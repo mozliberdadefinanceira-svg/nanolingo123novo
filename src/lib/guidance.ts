@@ -1,15 +1,23 @@
-import { type Locale, type Word, ptOf } from "./content";
+import { type Locale, type Word, LEVELS, ptOf } from "./content";
 import { speechLang, type SpokenPart } from "./speech";
 
 export type GuideStep = { text: string; selector?: string; label?: string };
 export const guidanceVoiceOn = (p: { guidanceVoice?: boolean }) => p.guidanceVoice !== false;
 export const guideSeen = (seen: string[] = [], key: string) => [...new Set([...seen, key])];
 
+let classOneIds: Set<string> | undefined;
+/** Class 1 uses the brief tutor script: short meaning, then the English word is always the last thing heard before the mic. */
+export const isClassOneWord = (word: Word) => (classOneIds ??= new Set(LEVELS[0]?.topics.flatMap((t) => t.words.map((w) => w.id)) ?? [])).has(word.id);
+
 export function lessonInstruction(type: string, word: Word, locale: Locale, handsFree = false): SpokenPart[] {
   const lang = speechLang("pt", locale);
   if (handsFree) {
     // Few utterances and few language switches: long mixed queues stall real speech engines.
     const en = { text: word.en, lang: "en-US" };
+    if (isClassOneWord(word)) {
+      if (type === "sayEn") return [en, { text: "Significa", lang }, { text: ptOf(word, locale), lang }, { text: "Repete comigo em inglês:", lang }, en];
+      if (type === "sayPt") return [en, { text: "E o que significa em português?", lang }];
+    }
     if (type === "sayPt") return [{ text: "Agora o significado. Em português significa:", lang }, { text: ptOf(word, locale), lang }, { text: "E o que significa esta palavra em português?", lang }];
     if (type === "inverted") return [{ text: "Como se diz em inglês:", lang }, { text: ptOf(word, locale), lang }, { text: "Responde em inglês.", lang }];
     // Words with a teacher note get real-life context instead of the mechanical "repete comigo" script.

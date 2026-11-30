@@ -70,7 +70,7 @@ for (const locale of locales) {
     "Muito bem!", "Estou a ouvir, com calma. Quando estiveres pronto, fala.", "Tudo bem, sem pressa. Fala um pouco mais alto quando quiseres.",
     "A resposta certa é:", "Vamos continuar.", "Quase! Ouve outra vez com calma:", "Agora repete em inglês:", "Quase! Ouve outra vez:",
     "Houve uma pequena dificuldade aqui… vamos tentar de novo!", "Sem pressa. Vamos ouvir outra vez com calma.", "Quando quiseres, é a tua vez.",
-    "Em português significa:", "Agora repete comigo em inglês:", "Agora o significado. Em português significa:", "E o que significa esta palavra em português?",
+    "Significa", "Repete comigo em inglês:", "E o que significa em português?", "Em português significa:", "Agora repete comigo em inglês:", "Agora o significado. Em português significa:", "E o que significa esta palavra em português?",
     "Como se diz em inglês:", "Responde em inglês.", "Agora diz o significado em português.", "Diz em português:",
     "Muito bem! Em português significa:", "Agora toca no microfone e diz em português.", "Toca no microfone e responde em inglês. Se precisares, toca em Ajuda.",
     "Ouve em inglês:", "Ouve com atenção a expressão em inglês.", "Agora toca no microfone e repete em inglês.", "Agora toca no microfone e diz o significado em português. Se precisares, toca em Ajuda.",

@@ -40,10 +40,12 @@ import audio35 from "@/assets/audio/things-br.mp3.asset.json";
 import audio36 from "@/assets/audio/things-en.mp3.asset.json";
 import audio37 from "@/assets/audio/things-mz.mp3.asset.json";
 import audio38 from "@/assets/audio/tokens-en.mp3.asset.json";
+import audio39 from "@/assets/audio/class1-prompts.mp3.asset.json";
 import audioSupplement1 from "@/assets/audio/supplement-1.mp3.asset.json";
 
 export type RecordedClip = { url: string; start: number; end: number };
 const SPRITES: Record<string, string> = {
+  "class1-prompts": audio39.url,
   "supplement-1": audioSupplement1.url,
   "dialogues-br": audio0.url,
   "dialogues-en": audio1.url,
@@ -86,6 +88,12 @@ const SPRITES: Record<string, string> = {
   "tokens-en": audio38.url,
 };
 const CLIPS: Array<[string, string, number, number]> = [
+  ["[[\"Significa\",\"pt-PT\"]]", "class1-prompts", 0.00000, 2.04000],
+  ["[[\"Repete comigo em inglês:\",\"pt-PT\"]]", "class1-prompts", 2.16000, 4.84800],
+  ["[[\"E o que significa em português?\",\"pt-PT\"]]", "class1-prompts", 4.96800, 7.70400],
+  ["[[\"Significa\",\"pt-BR\"]]", "class1-prompts", 7.82400, 9.76800],
+  ["[[\"Repete comigo em inglês:\",\"pt-BR\"]]", "class1-prompts", 9.88800, 12.45600],
+  ["[[\"E o que significa em português?\",\"pt-BR\"]]", "class1-prompts", 12.57600, 15.36000],
   ["[[\"I'm good, thanks!\",\"en-US\"]]", "supplement-1", 0.00000, 2.18400],
   ["[[\"Hi\",\"en-US\"],[\"Hi é o cumprimento descontraído: usa-o com amigos, colegas e família. Em português, Oi. Agora diz tu:\",\"pt-PT\"],[\"Hi\",\"en-US\"]]", "supplement-1", 2.30400, 16.24800],
   ["[[\"Hello\",\"en-US\"],[\"Hello é mais cuidado: usa-o com clientes, professores ou alguém que acabaste de conhecer. Em português, Olá. Agora diz tu:\",\"pt-PT\"],[\"Hello\",\"en-US\"]]", "supplement-1", 16.36800, 30.93600],
